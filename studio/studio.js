@@ -3,6 +3,8 @@
 const rail = document.querySelector("#rail");
 const stage = document.querySelector("#look");
 const previewStatus = document.querySelector("#preview-status");
+const previewMessage = document.querySelector(".preview-message");
+const usePreview = document.querySelector("#use-preview");
 const groups = { top: [], bottom: [] };
 const selection = { top: null, bottom: null };
 const selects = {
@@ -26,37 +28,47 @@ let activeModel = "tall";
 let category = "top";
 let current = 0;
 let renderVersion = 0;
+let shownLook;
+const defaultLook = ["1-0", "8-0"];
 
 function garmentSource(piece) {
   return new URL("../" + piece.image, location.href).href;
 }
 
+function setPreviewMessage(message, canUse = false) {
+  previewStatus.textContent = message;
+  previewMessage.hidden = !message;
+  usePreview.hidden = !canUse;
+}
+
 async function drawOutfit() {
   const version = ++renderVersion;
-  const key = [activeModel, selection.top?.key ?? "", selection.bottom?.key ?? ""].join("/");
-  const source = renders[key];
-  if (!source) {
-    stage.hidden = true;
-    previewStatus.textContent = "This combination doesn’t have an on-model preview yet. Try the Bone World Tee or Grey Short Boy Tee with the Oat O.G. Sweatpants or Charcoal Retro Sweatpants.";
-    return;
-  }
+  const requested = [selection.top?.key, selection.bottom?.key];
+  const findRender = keys => renders[[activeModel, ...keys].join("/")];
+  const exact = findRender(requested);
+  const display = exact ? requested : (shownLook?.keys ?? defaultLook);
+  const keys = findRender(display) ? display : defaultLook;
+  const source = findRender(keys);
+
   if (stage.getAttribute("src") !== source || !stage.complete || !stage.naturalWidth) {
-    stage.hidden = true;
-    previewStatus.textContent = "Loading outfit…";
+    setPreviewMessage("Loading outfit…");
     const image = new Image();
     image.src = source;
     try {
       await image.decode();
     } catch {
-      if (version === renderVersion) previewStatus.textContent = "This outfit image could not load.";
+      if (version === renderVersion) setPreviewMessage("The outfit image could not load.");
       return;
     }
     if (version !== renderVersion) return;
     stage.src = source;
   }
-  stage.alt = models[activeModel] + " wearing " + selection.top.label + " and " + selection.bottom.label;
+  const top = groups.top.find(piece => piece.key === keys[0]);
+  const bottom = groups.bottom.find(piece => piece.key === keys[1]);
+  stage.alt = models[activeModel] + " wearing " + top.label + " and " + bottom.label;
   stage.hidden = false;
-  previewStatus.textContent = "";
+  shownLook = { keys, top, bottom };
+  setPreviewMessage(exact ? "" : "No fitted preview for your selection yet. Showing " + top.label + " and " + bottom.label + ".", !exact);
 }
 
 function renderSelection() {
@@ -191,6 +203,12 @@ document.querySelector("#next").addEventListener("click", () => centerCard(Math.
 document.querySelector("#tops").addEventListener("click", () => showCategory("top"));
 document.querySelector("#bottoms").addEventListener("click", () => showCategory("bottom"));
 document.querySelector("#reset").addEventListener("click", reset);
+usePreview.addEventListener("click", () => {
+  if (!shownLook) return;
+  selection.top = shownLook.top;
+  selection.bottom = shownLook.bottom;
+  renderSelection();
+});
 for (const input of document.querySelectorAll('input[name="model"]')) {
   input.addEventListener("change", () => {
     activeModel = input.value;
