@@ -1,8 +1,7 @@
 "use strict";
 
 const rail = document.querySelector("#rail");
-const stage = document.querySelector("#model");
-const context = stage.getContext("2d");
+const stage = document.querySelector("#look");
 const previewStatus = document.querySelector("#preview-status");
 const groups = { top: [], bottom: [] };
 const selection = { top: null, bottom: null };
@@ -11,137 +10,53 @@ const selects = {
   bottom: document.querySelector("#bottom-select"),
 };
 const thumbnails = new Map();
-const garments = new Map();
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const models = { tall: "Tall lean model", athletic: "Compact athletic model" };
+const renders = {
+  "tall/1-0/8-0": "./tall-world-oat.webp",
+  "athletic/1-0/8-0": "./athletic-world-oat.webp",
+  "tall/4-1/8-0": "./tall-short-oat.webp",
+  "athletic/4-1/8-0": "./athletic-short-oat.webp",
+  "tall/1-0/custom-1784768799561-0": "./tall-world-retro.webp",
+  "athletic/1-0/custom-1784768799561-0": "./athletic-world-retro.webp",
+  "tall/4-1/custom-1784768799561-0": "./tall-short-retro.webp",
+  "athletic/4-1/custom-1784768799561-0": "./athletic-short-retro.webp",
+};
+let activeModel = "tall";
 let category = "top";
 let current = 0;
 let renderVersion = 0;
-
-function loadImage(source) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = reject;
-    image.src = source;
-  });
-}
-
-const model = loadImage("./model.webp").catch(() => null);
 
 function garmentSource(piece) {
   return new URL("../" + piece.image, location.href).href;
 }
 
-function getGarment(piece) {
-  if (!garments.has(piece.key)) {
-    garments.set(piece.key, loadImage(garmentSource(piece)).then(cutOut).catch(() => null));
-  }
-  return garments.get(piece.key);
-}
-
-function cutOut(image, strict = false) {
-  const work = document.createElement("canvas");
-  work.width = Math.round(500 * image.width / Math.max(image.width, image.height));
-  work.height = Math.round(500 * image.height / Math.max(image.width, image.height));
-  const ctx = work.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(image, 0, 0, work.width, work.height);
-  const { width, height } = work;
-  const pixels = ctx.getImageData(0, 0, width, height);
-  const { data } = pixels;
-  const length = width * height;
-  const mask = new Uint8Array(length);
-  const queue = new Int32Array(length);
-  const transparent = data[3] < 20;
-  const margin = Math.round(width * .08);
-
-  for (let y = margin; y < height - margin; y++) {
-    for (let x = margin; x < width - margin; x++) {
-      const index = y * width + x;
-      const offset = index * 4;
-      const red = data[offset];
-      const green = data[offset + 1];
-      const blue = data[offset + 2];
-      const warmest = Math.max(red, green);
-      const limit = strict ? 5 : (warmest > 98 ? 13 : 8);
-      mask[index] = Number(transparent ? data[offset + 3] > 20 : blue - warmest < limit);
-    }
-  }
-
-  function fill(seed, from, to) {
-    let count = 0;
-    function add(index) {
-      if (mask[index] !== from) return;
-      mask[index] = to;
-      queue[count++] = index;
-    }
-    add(seed);
-    for (let cursor = 0; cursor < count; cursor++) {
-      const index = queue[cursor];
-      if (index % width) add(index - 1);
-      if (index % width < width - 1) add(index + 1);
-      if (index >= width) add(index - width);
-      if (index < length - width) add(index + width);
-    }
-    return count;
-  }
-
-  let garment = new Int32Array();
-  for (let index = 0; index < length; index++) {
-    if (mask[index] !== 1) continue;
-    const count = fill(index, 1, 2);
-    if (count > garment.length) garment = queue.slice(0, count);
-  }
-  if (garment.length > length * .60 && !strict) return cutOut(image, true);
-  if (garment.length < length * .07 || garment.length > length * .60) return null;
-  mask.fill(0);
-  for (const index of garment) mask[index] = 1;
-  fill(0, 0, 2);
-
-  let left = width;
-  let right = 0;
-  let top = height;
-  let bottom = 0;
-  for (let index = 0; index < length; index++) {
-    if (mask[index] === 2) {
-      data[index * 4 + 3] = 0;
-      continue;
-    }
-    const x = index % width;
-    const y = Math.floor(index / width);
-    left = Math.min(x, left);
-    right = Math.max(x, right);
-    top = Math.min(y, top);
-    bottom = Math.max(y, bottom);
-  }
-  ctx.putImageData(pixels, 0, 0);
-  return { image: work, x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
-}
-
-function placement(group, piece) {
-  if (group === "bottom") return [128, 262, 145, 266];
-  if (/hoodie|sweatshirt|longsleeve/i.test(piece.name)) return [92, 95, 216, 200];
-  return [104, 95, 192, 195];
-}
-
 async function drawOutfit() {
   const version = ++renderVersion;
-  const top = selection.top;
-  const bottom = selection.bottom;
-  const [base, bottomLayer, topLayer] = await Promise.all([
-    model,
-    bottom ? getGarment(bottom) : null,
-    top ? getGarment(top) : null,
-  ]);
-  if (version !== renderVersion) return;
-  context.clearRect(0, 0, stage.width, stage.height);
-  if (base) context.drawImage(base, 0, 0, stage.width, stage.height);
-  for (const [group, piece, layer] of [["bottom", bottom, bottomLayer], ["top", top, topLayer]]) {
-    if (!layer) continue;
-    context.drawImage(layer.image, layer.x, layer.y, layer.width, layer.height, ...placement(group, piece));
+  const key = [activeModel, selection.top?.key ?? "", selection.bottom?.key ?? ""].join("/");
+  const source = renders[key];
+  if (!source) {
+    stage.hidden = true;
+    previewStatus.textContent = "This combination doesn’t have an on-model preview yet. Try the Bone World Tee or Grey Short Boy Tee with the Oat O.G. Sweatpants or Charcoal Retro Sweatpants.";
+    return;
   }
-  stage.setAttribute("aria-label", [top?.label, bottom?.label].filter(Boolean).join(" with ") || "Studio model");
-  previewStatus.textContent = !base ? "The model image could not load." :
-    [top && !topLayer ? top.label : "", bottom && !bottomLayer ? bottom.label : ""].filter(Boolean).map(label => label + " is unavailable on the model.").join(" ");
+  if (stage.getAttribute("src") !== source || !stage.complete || !stage.naturalWidth) {
+    stage.hidden = true;
+    previewStatus.textContent = "Loading outfit…";
+    const image = new Image();
+    image.src = source;
+    try {
+      await image.decode();
+    } catch {
+      if (version === renderVersion) previewStatus.textContent = "This outfit image could not load.";
+      return;
+    }
+    if (version !== renderVersion) return;
+    stage.src = source;
+  }
+  stage.alt = models[activeModel] + " wearing " + selection.top.label + " and " + selection.bottom.label;
+  stage.hidden = false;
+  previewStatus.textContent = "";
 }
 
 function renderSelection() {
@@ -183,7 +98,7 @@ function updateDepth() {
       closest = Math.abs(displacement);
     }
   });
-  document.querySelector("#position").textContent = rail.children.length ? (current + 1) + " / " + rail.children.length : "";
+
 }
 
 function showCategory(group) {
@@ -205,6 +120,8 @@ function showCategory(group) {
     name.textContent = piece.label;
     const price = document.createElement("small");
     price.textContent = piece.price;
+    const hasFittedLook = Object.keys(renders).some(key => key.split("/")[group === "top" ? 1 : 2] === piece.key);
+    if (hasFittedLook) price.textContent += " · Fitted preview";
     caption.append(name, price);
     card.append(photo, caption);
     card.addEventListener("click", () => {
@@ -274,4 +191,10 @@ document.querySelector("#next").addEventListener("click", () => centerCard(Math.
 document.querySelector("#tops").addEventListener("click", () => showCategory("top"));
 document.querySelector("#bottoms").addEventListener("click", () => showCategory("bottom"));
 document.querySelector("#reset").addEventListener("click", reset);
+for (const input of document.querySelectorAll('input[name="model"]')) {
+  input.addEventListener("change", () => {
+    activeModel = input.value;
+    drawOutfit();
+  });
+}
 initialize();
