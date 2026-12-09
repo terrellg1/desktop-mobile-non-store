@@ -13,18 +13,22 @@ const selects = {
 };
 const thumbnails = new Map();
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const models = { tall: "Tall lean model", athletic: "Compact athletic model" };
+const models = { woman: "Model 1", man: "Model 2" };
 const renders = {
-  "tall/1-0/8-0": "./tall-world-oat.webp",
-  "athletic/1-0/8-0": "./athletic-world-oat.webp",
-  "tall/4-1/8-0": "./tall-short-oat.webp",
-  "athletic/4-1/8-0": "./athletic-short-oat.webp",
-  "tall/1-0/custom-1784768799561-0": "./tall-world-retro.webp",
-  "athletic/1-0/custom-1784768799561-0": "./athletic-world-retro.webp",
-  "tall/4-1/custom-1784768799561-0": "./tall-short-retro.webp",
-  "athletic/4-1/custom-1784768799561-0": "./athletic-short-retro.webp",
+  "woman/1-0/8-0": "./woman-world-oat.webp",
+  "man/1-0/8-0": "./man-world-oat.webp",
+  "woman/4-1/8-0": "./woman-short-oat.webp",
+  "man/4-1/8-0": "./man-short-oat.webp",
+  "woman/1-0/custom-1784768799561-0": "./woman-world-retro.webp",
+  "man/1-0/custom-1784768799561-0": "./man-world-retro.webp",
+  "woman/4-1/custom-1784768799561-0": "./woman-short-retro.webp",
+  "man/4-1/custom-1784768799561-0": "./man-short-retro.webp",
+  "woman/4-0/8-0": "./woman-sand-oat.webp",
+  "man/4-0/8-0": "./man-sand-oat.webp",
+  "woman/4-0/custom-1784768799561-0": "./woman-sand-retro.webp",
+  "man/4-0/custom-1784768799561-0": "./man-sand-retro.webp",
 };
-let activeModel = "tall";
+let activeModel = "woman";
 let category = "top";
 let current = 0;
 let renderVersion = 0;
