@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Browse Nonchalant streetwear and build an outfit in the Studio.">
+<title>Studio | NONCHALANT®</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#171716;color:#f3f0e7;font:15px system-ui,sans-serif}button,a,select{font:inherit}a{color:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #e4ff65;outline-offset:4px}header,main{max-width:1440px;margin:auto;padding:0 clamp(18px,4vw,64px)}header{min-height:68px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #34342c}header a{text-decoration:none}header strong{letter-spacing:-.06em;font-size:23px}.intro{display:flex;align-items:end;justify-content:space-between;gap:15px;padding:28px 0 20px}h1{font-size:clamp(45px,8vw,112px);line-height:.82;letter-spacing:-.085em;margin:0;font-weight:850}h2{font-size:15px;margin:0}.layout{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(320px,1fr);gap:18px;padding-bottom:36px}.panel{background:#22221f;border:1px solid #393931;border-radius:16px;min-width:0}.panel-head{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;gap:8px}.muted{color:#c4c0b4;font-size:13px}.switcher{display:flex;gap:8px}.control{border:1px solid #5e5d50;border-radius:100px;color:#f3f0e7;background:#292922;min-width:42px;min-height:42px;padding:8px 12px}.control[aria-pressed=true]{background:#e4ff65;border-color:#e4ff65;color:#171716}.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:22%;padding:16px 22% 26px;perspective:1050px;scrollbar-color:#6b6a58 #22221f}.card{flex:0 0 100%;scroll-snap-align:center;background:#292a2d;color:inherit;position:relative;border:1px solid #484744;border-radius:13px;overflow:hidden;text-align:left;padding:0;transform:rotateY(var(--angle,0deg)) scale(var(--scale,1));transition:transform .18s,border-color .18s}.card[aria-pressed=true]{border-color:#e4ff65}.card img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;display:block}.card span{display:flex;justify-content:space-between;gap:8px;padding:13px}.card b{font-weight:650}.card small{color:#e4ff65}.toolbar{display:flex;align-items:center;justify-content:space-between;padding:0 16px 17px;gap:8px}.stage{position:relative;isolation:isolate;height:clamp(350px,55vh,610px);overflow:hidden;background:radial-gradient(ellipse at center,#494941,#272725 72%);display:grid;place-items:center}.stage canvas{height:100%;width:auto;max-width:100%;object-fit:contain}.stage-note{position:absolute;left:12px;bottom:8px;margin:0;padding:4px 8px;border-radius:20px;background:#151514;color:#e7e3d7;font-size:11px}.outfit{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:15px}.outfit label{display:grid;gap:6px;min-width:0}.outfit select{width:100%;color:#f3f0e7;background:#292922;border:1px solid #5e5d50;border-radius:8px;padding:8px;min-height:42px}.look-links{display:flex;flex-wrap:wrap;gap:8px 14px;padding:0 15px 15px}.look-links a{color:#e4ff65;font-size:13px}.status{padding:0 16px;color:#c4c0b4}.status:empty{display:none}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.intro{align-items:start;flex-direction:column}.stage{height:410px}.rail{padding-inline:14%;scroll-padding:14%}}@media(prefers-reduced-motion:reduce){.card{transition:none;transform:none}}
+</style>
+<script defer src="./studio.js"></script>
+</head>
+<body>
+<header><a href="../"><strong>NONCHALANT®</strong></a><a href="../">Back to shop ↗</a></header>
+<main>
+<div class="intro"><h1>Studio</h1><span class="muted">Browse the collection. Build a look.</span></div>
+<div class="layout">
+<section class="panel" aria-labelledby="collection">
+<div class="panel-head"><h2 id="collection">Collection</h2><div class="switcher"><button type="button" class="control" id="tops" aria-pressed="true">Tops</button><button type="button" class="control" id="bottoms" aria-pressed="false">Bottoms</button></div></div>
+<div class="rail" id="rail" aria-label="Choose a piece"></div>
+<div class="toolbar"><button type="button" class="control" id="prev" aria-label="Previous piece">←</button><span id="position" class="muted"></span><button type="button" class="control" id="next" aria-label="Next piece">→</button></div>
+<p id="catalog-status" class="status" role="status"></p>
+</section>
+<section class="panel" aria-labelledby="preview">
+<div class="panel-head"><h2 id="preview">Outfit preview</h2><button type="button" class="control" id="reset">Reset look</button></div>
+<div class="stage"><canvas id="model" width="400" height="600" role="img" aria-label="Outfit mockup on the studio model"></canvas><p class="stage-note">Styling preview</p></div>
+<div class="outfit"><label>Top<select id="top-select"></select></label><label>Bottom<select id="bottom-select"></select></label></div>
+<div id="look-links" class="look-links"></div><p id="preview-status" class="status" role="status"></p>
+</section>
+</div>
+</main>
+</body>
+</html>
