@@ -2,56 +2,48 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Build a Nonchalant look in the virtual fitting room.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Switch characters and build a look in the Nonchalant Studio wardrobe.">
 <title>Studio | NONCHALANT®</title>
-<link rel="stylesheet" href="./studio.css?v=4">
-<script defer src="./studio.js?v=4"></script>
+<link rel="stylesheet" href="./wardrobe-v1.css">
+<script defer src="./wardrobe-v1.js"></script>
 </head>
 <body>
-<header>
+<header class="masthead">
   <a class="wordmark" href="../">NONCHALANT®</a>
-  <a class="back" href="../">Back to shop ↗</a>
+  <a href="../">Back to shop ↗</a>
 </header>
 <main>
-  <section class="room" aria-labelledby="studio-title">
-    <div class="room-heading">
-      <h1 id="studio-title">Studio</h1>
-      <fieldset class="models">
-        <legend>Model</legend>
-        <label><input type="radio" name="model" value="woman" checked><span>Model 1</span></label>
-        <label><input type="radio" name="model" value="man"><span>Model 2</span></label>
+  <section class="stage" aria-labelledby="title">
+    <h1 id="title">Studio</h1>
+    <figure class="character">
+      <img id="character" src="./wardrobe/braids-world-oat.webp" alt="Character 1 wearing the Bone World Tee and Oat O.G. Sweatpants" width="512" height="768" fetchpriority="high">
+    </figure>
+    <div class="stage-controls">
+      <fieldset class="character-picker">
+        <legend>Character</legend>
+        <label><input type="radio" name="character" value="braids" checked><span>1</span></label>
+        <label><input type="radio" name="character" value="waves"><span>2</span></label>
+      </fieldset>
+      <label class="motion-control"><input id="motion" type="checkbox"> Idle motion</label>
+    </div>
+  </section>
+  <section class="wardrobe" aria-labelledby="wardrobe-title">
+    <div class="section-heading">
+      <h2 id="wardrobe-title">Wardrobe</h2>
+      <fieldset class="slots">
+        <legend class="sr-only">Garment category</legend>
+        <label><input type="radio" name="slot" value="top" checked><span>Tops</span></label>
+        <label><input type="radio" name="slot" value="bottom"><span>Bottoms</span></label>
       </fieldset>
     </div>
-    <figure class="stage">
-      <img id="look" width="1024" height="768" src="./woman-world-oat.webp" alt="Model 1 wearing The World Tee in Bone and O.G. Sweatpants in Oat">
-      <figcaption class="preview-message" hidden>
-        <p id="preview-status" role="status" aria-live="polite"></p>
-        <button type="button" class="pill" id="use-preview" hidden>Wear the look shown</button>
-      </figcaption>
-    </figure>
-    <section class="collection" aria-labelledby="collection-title">
-      <div class="collection-head">
-        <h2 id="collection-title">Collection</h2>
-        <div class="tabs">
-          <button type="button" class="pill" id="tops" aria-pressed="true">Tops</button>
-          <button type="button" class="pill" id="bottoms" aria-pressed="false">Bottoms</button>
-        </div>
-      </div>
-      <div class="track">
-        <button type="button" class="pill arrow" id="prev" aria-label="Previous piece">←</button>
-        <div class="rail" id="rail" aria-label="Choose a piece"></div>
-        <button type="button" class="pill arrow" id="next" aria-label="Next piece">→</button>
-      </div>
-      <p id="catalog-status" role="status"></p>
-    </section>
-  </section>
-  <section class="outfit" aria-labelledby="outfit-title">
-    <h2 id="outfit-title">Your outfit</h2>
-    <label>Top<select id="top-select"></select></label>
-    <label>Bottom<select id="bottom-select"></select></label>
-    <button type="button" class="pill" id="reset">Reset look</button>
-    <div id="look-links"></div>
+    <div class="rack" id="rack" aria-label="Garments"></div>
+    <p id="status" class="status" role="status"></p>
+    <div class="outfit">
+      <h3>Current outfit</h3>
+      <div id="outfit-links"></div>
+      <button id="reset" type="button">Reset outfit</button>
+    </div>
   </section>
 </main>
 </body>
