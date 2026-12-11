@@ -86,7 +86,7 @@
     "tag": "",
     "isNew": false,
     "badge": "",
-    "hidden": false,
+    "hidden": true,
     "colors": [
       {
         "color": "#e7e8ec",
