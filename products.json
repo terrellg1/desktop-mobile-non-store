@@ -67,8 +67,8 @@
     "price": "$78",
     "cat": "Hoodies",
     "tag": "",
-    "isNew": true,
-    "badge": "Best seller",
+    "isNew": false,
+    "badge": "",
     "hidden": false,
     "colors": [
       {
@@ -202,8 +202,8 @@
       "price": "$78",
       "cat": "Hoodies",
       "tag": "",
-      "isNew": true,
-      "badge": "New",
+      "isNew": false,
+      "badge": "",
       "hidden": false,
       "colors": [
         {
