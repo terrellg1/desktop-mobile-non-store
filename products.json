@@ -5,7 +5,7 @@
     "cat": "Tees",
     "tag": "",
     "isNew": true,
-    "badge": "New",
+    "badge": "",
     "hidden": false,
     "colors": [
       {
@@ -169,7 +169,7 @@
       "cat": "Tees",
       "tag": "",
       "isNew": true,
-      "badge": "New",
+      "badge": "",
       "hidden": false,
       "colors": [
         {
