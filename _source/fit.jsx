@@ -19,6 +19,38 @@ async function texture(src){
 }
 const clamp=(a,lo,hi)=>Math.max(lo,Math.min(hi,a));
 function pos(x,y){return (Math.floor(y*4)*800+Math.floor(x*4))*4}
+// Match the reference's straight legs to each shirt hem. Keep the model's hands in front.
+function straightLeg(ctx,plate,hem){
+ const old=ctx.getImageData(0,hem,512,620-hem).data;
+ ctx.fillStyle='white';ctx.fillRect(0,hem,512,1024-hem);
+ ctx.drawImage(plate,111,4,324,598,118,hem,276,1024-hem);
+ const region=ctx.getImageData(0,hem,512,620-hem), pixels=region.data;
+ for(let y=hem;y<607;y++)for(let x=105;x<407;x++){
+   const i=4*((y-hem)*512+x),a=Math.abs(x-256);
+   if(a<72)continue;
+   const skin=clamp((old[i]-old[i+2]-5)/18,0,1);
+   const cover=Math.max(skin,y<540&&a>105&&old[i+1]<210?1:0);
+   for(let j=0;j<3;j++)pixels[i+j]+=cover*(old[i+j]-pixels[i+j]);
+ }
+ ctx.putImageData(region,0,hem)
+}
+// Native listing artwork. Clip along the print outline so the studio lighting
+// and folds of the catalog photo never show up as a rectangle on the thigh.
+async function printLeg(ctx,pants,female){
+ const retro=pants.id===RET, art=await photo(pants.img);
+ const outline=retro?
+ 'M121 85L195 141 195 110 205 112 251 63 262 198 241 224 261 233 271 351 254 339 265 484 291 482 301 582 274 570 279 641 307 651 315 751 287 733 297 843 321 852 331 953 304 932Q314 1005 249 996Q199 992 197 943L192 853 107 782 186 804 154 434 98 388 149 381 139 260 109 236 133 215Z':
+ 'M64 188L132 178Q148 177 146 195L98 240 146 232Q159 239 150 247L80 257Q65 255 70 239L113 197 66 203Q60 196 64 188Z M147 211A39 37 -10 1 0 225 201A39 37 -10 1 0 147 211Z M161 210A25 23 -10 1 0 211 203A25 23 -10 1 0 161 210Z M222 166L292 156Q305 161 295 170L251 177 301 205Q312 218 301 224L236 236Q223 233 230 222L275 214 224 183Q216 176 222 166Z';
+ ctx.save();
+ ctx.translate(retro?289:292,retro?(female?600:592):580);
+ const scale=(retro?.455:.48)/3;
+ ctx.scale(scale,scale);
+ ctx.clip(new Path2D(outline),'evenodd');
+ const sx=art.naturalWidth/1200,sy=art.naturalHeight/1200;
+ ctx.imageSmoothingQuality='high';
+ ctx.drawImage(art,680*sx,395*sy,130*sx,350*sy,0,0,390,1050);
+ ctx.restore();
+}
 async function renderLook(model,tee,outer,pants,open){
  const female=model==='woman', top=outer||tee, key=top.id, zip=[ZIP,ATH].includes(key);
  const idx=zip?open?2:5:outer?key===7?4:1:key===ASL?3:0;
@@ -28,6 +60,7 @@ async function renderLook(model,tee,outer,pants,open){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=1024;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  ctx.drawImage(base,col*512,0,512,1024,256-center,0,512,1024);
+ if(!female)straightLeg(ctx,await photo("/studio/fit/straight.webp"),hem);
  const data=ctx.getImageData(0,0,512,1024),d=data.data;
  for(let y=156;y<961;y++)for(let x=68;x<445;x++){
   const i=(y*512+x)*4,r=d[i],g=d[i+1],b=d[i+2],dx=x-256,a=Math.abs(dx);
@@ -36,11 +69,13 @@ async function renderLook(model,tee,outer,pants,open){
   if(y<190 && (idx===0||idx===3||idx===4) && (a>55||y<176))continue;
   if(y<218&&a>60&&a<76&&y<193&&g<60)continue;
   if(y>895&&a<11)continue;
+  if(!female&&y>hem&&g>190)continue;
+  if(!female && y>hem+Math.round((1024-hem)*.79)+Math.max(0,Math.abs(a-67)-12)*.19)continue;
   if(y>910){
     const shoe=Math.abs(a-65);
     if(y>(female?935:932)+Math.max(0,shoe-13)*.56||a>123)continue;
   }
-  let src,k,light,blend=1,ink=-1,alpha=0;
+  let src,k,light,blend=1;
   const isPants=y>=hem && (y>548||a<100);
   if(isPants){
     src=leg;
@@ -48,16 +83,7 @@ async function renderLook(model,tee,outer,pants,open){
     const u=clamp((a-55-t*9)/49,-1,1);
     const sx=84-u*9-t*6;
     k=pos(sx,44+t*122);
-    if(pants.id===RET && dx>0 && y>588 && y<758 && a>62){
-      ink=pos(clamp(116+(a-62)*.38,116,132),67+(y-588)*.34);
-      alpha=clamp((src[ink]-src[ink+1]-12)/22,0,1);
-      const dark=clamp((src[k+1]-src[ink+1]-24)/40,0,1);
-      alpha=Math.max(alpha,dark)*clamp(Math.min((a-62)/7,(108-a)/6,(y-588)/7,(758-y)/7),0,1);
-    }else if(pants.id===8 && dx>0 && y>590 && y<644 && a>41){
-      ink=pos(clamp(114+(a-41)*.29,114,131),71+(y-590)*.24);
-      alpha=clamp((src[k+1]-src[ink+1]-34)/54,0,1)*clamp(Math.min((a-41)/6,(y-590)/8,(644-y)/8),0,1);
-    }
-    light=g/122;
+    light=female?g/122:(.98+(g-133)/185)*(.99-.17*Math.exp(-(y-hem)/6));
   }else{
     const id=under?tee.id:key,box=regions[id];src=under?shirt:jacket;
     const [x0,y0,x1,y1]=box;
@@ -83,13 +109,13 @@ async function renderLook(model,tee,outer,pants,open){
   }
   if(g>195&&!under)blend=(236-g)/41;
   for(let j=0;j<3;j++){
-   const color=alpha>0?src[k+j]*(1-alpha)+src[ink+j]*alpha:src[k+j];
+   const color=src[k+j];
    const shade=light<1?Math.pow(Math.max(.02,light),.78):1+(light-1)*.64;
    const result=color*shade+Math.max(0,light-1)*14;
    d[i+j]=blend*result+(1-blend)*d[i+j]
   }
  }
- ctx.putImageData(data,0,0);return canvas;
+ ctx.putImageData(data,0,0);await printLeg(ctx,pants,female);return canvas;
 }
 // Interface
 const {useState:state,useEffect:effect,useRef:ref}=React;
