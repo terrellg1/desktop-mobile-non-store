@@ -354,7 +354,7 @@ window.NCL_DATA.products.forEach((p) => {
         "color": "#ffffff",
         "name": "Bone",
         "tile": "#E6DAC6",
-        "img": "admin-img/1-0.png"
+        "img": "catalog/1-0.webp"
       }
     ]
   },
@@ -371,7 +371,7 @@ window.NCL_DATA.products.forEach((p) => {
         "name": "Bone",
         "color": "#ffffff",
         "tile": "#E6DAC6",
-        "img": "admin-img/3-0.png"
+        "img": "catalog/3-0.webp"
       }
     ]
   },
@@ -388,19 +388,19 @@ window.NCL_DATA.products.forEach((p) => {
         "color": "#af9f87",
         "name": "Sand",
         "tile": "#E6DAC6",
-        "img": "admin-img/4-0.png"
+        "img": "catalog/4-0.webp"
       },
       {
         "color": "#B7B7B7",
         "name": "Grey",
         "tile": "#E6DAC6",
-        "img": "admin-img/4-1.png"
+        "img": "catalog/4-1.webp"
       },
       {
         "color": "#3C3A38",
         "name": "Charcoal",
         "tile": "#E6DAC6",
-        "img": "admin-img/4-2.png"
+        "img": "catalog/4-2.webp"
       }
     ]
   },
@@ -417,7 +417,7 @@ window.NCL_DATA.products.forEach((p) => {
         "name": "Light Oat",
         "color": "#faf7f2",
         "tile": "#E6DAC6",
-        "img": "admin-img/5-0.png"
+        "img": "catalog/5-0.webp"
       }
     ]
   },
@@ -434,19 +434,19 @@ window.NCL_DATA.products.forEach((p) => {
         "color": "#e7e8ec",
         "name": "Ash",
         "tile": "#E6DAC6",
-        "img": "admin-img/6-0.png"
+        "img": "catalog/6-0.webp"
       },
       {
         "color": "#544139",
         "name": "Brown",
         "tile": "#E6DAC6",
-        "img": "admin-img/6-1.png"
+        "img": "catalog/6-1.webp"
       },
       {
         "color": "#1A1613",
         "name": "Onyx",
         "tile": "#E6DAC6",
-        "img": "admin-img/6-2.png"
+        "img": "catalog/6-2.webp"
       }
     ]
   },
@@ -463,7 +463,7 @@ window.NCL_DATA.products.forEach((p) => {
         "color": "#E7E7E7",
         "name": "Ash",
         "tile": "#E6DAC6",
-        "img": "admin-img/7-0.png"
+        "img": "catalog/7-0.webp"
       }
     ]
   },
@@ -480,13 +480,13 @@ window.NCL_DATA.products.forEach((p) => {
         "color": "#e0dbc9",
         "name": "Oat",
         "tile": "#E6DAC6",
-        "img": "admin-img/8-0.png"
+        "img": "catalog/8-0.webp"
       },
       {
         "color": "#dadada",
         "name": "Ash",
         "tile": "#E6DAC6",
-        "img": "admin-img/8-1.png"
+        "img": "catalog/8-1.webp"
       }
     ]
   },
@@ -518,22 +518,22 @@ window.NCL_DATA.products.forEach((p) => {
           "name": "Onyx",
           "color": "#383838",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768577614-0.png",
-          "back": "admin-img/custom-1784768577614-0-back.png"
+          "img": "catalog/custom-1784768577614-0.webp",
+          "back": "catalog/custom-1784768577614-0-back.webp"
         },
         {
           "name": "Bone",
           "color": "#ebebeb",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768577614-1.png",
-          "back": "admin-img/custom-1784768577614-1-back.png"
+          "img": "catalog/custom-1784768577614-1.webp",
+          "back": "catalog/custom-1784768577614-1-back.webp"
         },
         {
           "name": "Light Charcoal",
           "color": "#5b5d5d",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768577614-2.png",
-          "back": "admin-img/custom-1784768577614-2-back.png"
+          "img": "catalog/custom-1784768577614-2.webp",
+          "back": "catalog/custom-1784768577614-2-back.webp"
         }
       ]
     },
@@ -552,7 +552,7 @@ window.NCL_DATA.products.forEach((p) => {
           "name": "Olive",
           "color": "#414a34",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768729323-0.png"
+          "img": "catalog/custom-1784768729323-0.webp"
         }
       ]
     },
@@ -571,19 +571,19 @@ window.NCL_DATA.products.forEach((p) => {
           "name": "Charcoal",
           "color": "#5b5d5e",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768799561-0.png"
+          "img": "catalog/custom-1784768799561-0.webp"
         },
         {
           "name": "Ash",
           "color": "#dddddd",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768799561-1.png"
+          "img": "catalog/custom-1784768799561-1.webp"
         },
         {
           "name": "Oat",
           "color": "#ebdbc8",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768799561-2.png"
+          "img": "catalog/custom-1784768799561-2.webp"
         }
       ]
     }
@@ -612,7 +612,7 @@ window.NCL_DATA.products.forEach((p) => {
         "color": "#ffffff",
         "name": "Bone",
         "tile": "#E6DAC6",
-        "img": "admin-img/1-0.png"
+        "img": "catalog/1-0.webp"
       }
     ]
   },
@@ -629,7 +629,7 @@ window.NCL_DATA.products.forEach((p) => {
         "name": "Bone",
         "color": "#ffffff",
         "tile": "#E6DAC6",
-        "img": "admin-img/3-0.png"
+        "img": "catalog/3-0.webp"
       }
     ]
   },
@@ -646,19 +646,19 @@ window.NCL_DATA.products.forEach((p) => {
         "color": "#af9f87",
         "name": "Sand",
         "tile": "#E6DAC6",
-        "img": "admin-img/4-0.png"
+        "img": "catalog/4-0.webp"
       },
       {
         "color": "#B7B7B7",
         "name": "Grey",
         "tile": "#E6DAC6",
-        "img": "admin-img/4-1.png"
+        "img": "catalog/4-1.webp"
       },
       {
         "color": "#3C3A38",
         "name": "Charcoal",
         "tile": "#E6DAC6",
-        "img": "admin-img/4-2.png"
+        "img": "catalog/4-2.webp"
       }
     ]
   },
@@ -675,7 +675,7 @@ window.NCL_DATA.products.forEach((p) => {
         "name": "Light Oat",
         "color": "#faf7f2",
         "tile": "#E6DAC6",
-        "img": "admin-img/5-0.png"
+        "img": "catalog/5-0.webp"
       }
     ]
   },
@@ -692,19 +692,19 @@ window.NCL_DATA.products.forEach((p) => {
         "color": "#e7e8ec",
         "name": "Ash",
         "tile": "#E6DAC6",
-        "img": "admin-img/6-0.png"
+        "img": "catalog/6-0.webp"
       },
       {
         "color": "#544139",
         "name": "Brown",
         "tile": "#E6DAC6",
-        "img": "admin-img/6-1.png"
+        "img": "catalog/6-1.webp"
       },
       {
         "color": "#1A1613",
         "name": "Onyx",
         "tile": "#E6DAC6",
-        "img": "admin-img/6-2.png"
+        "img": "catalog/6-2.webp"
       }
     ]
   },
@@ -721,7 +721,7 @@ window.NCL_DATA.products.forEach((p) => {
         "color": "#E7E7E7",
         "name": "Ash",
         "tile": "#E6DAC6",
-        "img": "admin-img/7-0.png"
+        "img": "catalog/7-0.webp"
       }
     ]
   },
@@ -738,13 +738,13 @@ window.NCL_DATA.products.forEach((p) => {
         "color": "#e0dbc9",
         "name": "Oat",
         "tile": "#E6DAC6",
-        "img": "admin-img/8-0.png"
+        "img": "catalog/8-0.webp"
       },
       {
         "color": "#dadada",
         "name": "Ash",
         "tile": "#E6DAC6",
-        "img": "admin-img/8-1.png"
+        "img": "catalog/8-1.webp"
       }
     ]
   },
@@ -776,22 +776,22 @@ window.NCL_DATA.products.forEach((p) => {
           "name": "Onyx",
           "color": "#383838",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768577614-0.png",
-          "back": "admin-img/custom-1784768577614-0-back.png"
+          "img": "catalog/custom-1784768577614-0.webp",
+          "back": "catalog/custom-1784768577614-0-back.webp"
         },
         {
           "name": "Bone",
           "color": "#ebebeb",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768577614-1.png",
-          "back": "admin-img/custom-1784768577614-1-back.png"
+          "img": "catalog/custom-1784768577614-1.webp",
+          "back": "catalog/custom-1784768577614-1-back.webp"
         },
         {
           "name": "Light Charcoal",
           "color": "#5b5d5d",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768577614-2.png",
-          "back": "admin-img/custom-1784768577614-2-back.png"
+          "img": "catalog/custom-1784768577614-2.webp",
+          "back": "catalog/custom-1784768577614-2-back.webp"
         }
       ]
     },
@@ -810,7 +810,7 @@ window.NCL_DATA.products.forEach((p) => {
           "name": "Olive",
           "color": "#414a34",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768729323-0.png"
+          "img": "catalog/custom-1784768729323-0.webp"
         }
       ]
     },
@@ -829,19 +829,19 @@ window.NCL_DATA.products.forEach((p) => {
           "name": "Charcoal",
           "color": "#5b5d5e",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768799561-0.png"
+          "img": "catalog/custom-1784768799561-0.webp"
         },
         {
           "name": "Ash",
           "color": "#dddddd",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768799561-1.png"
+          "img": "catalog/custom-1784768799561-1.webp"
         },
         {
           "name": "Oat",
           "color": "#ebdbc8",
           "tile": "#E6DAC6",
-          "img": "admin-img/custom-1784768799561-2.png"
+          "img": "catalog/custom-1784768799561-2.webp"
         }
       ]
     }
