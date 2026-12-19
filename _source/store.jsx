@@ -1117,37 +1117,32 @@ function Nav({ onNav, onCart, cartCount, active }) {
   }, [menuOpen]);
   React.useEffect(() => { if (!mobile) setMenuOpen(false); }, [mobile]);
 
+  React.useEffect(()=>{
+    const bar=document.querySelector('.departments');
+    const item=bar.querySelector('[aria-current]');
+    bar.scrollLeft=item ? item.offsetLeft - (bar.clientWidth-item.offsetWidth)/2 : 0;
+  },[active,mobile]);
+  React.useEffect(()=>{
+    const esc=e=>{if(e.key==='Escape'){setMenuOpen(false);close()}};
+    window.addEventListener('keydown',esc);
+    return ()=>window.removeEventListener('keydown',esc);
+  },[]);
   const iconBtn = { background: 'none', border: 'none', cursor: 'pointer', width: 42, height: 42, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, color: 'var(--n-900)' };
   const go = (page, arg) => { onNav(page, arg); setMenuOpen(false); };
 
   return (
     <header style={{ position: 'sticky', top: 0, zIndex: 20, background: 'var(--surface-page)', borderBottom: '1px solid var(--border-subtle)' }}>
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: mobile ? '0 16px' : '0 40px', height: mobile ? 58 : 68 }}>
-        {mobile ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 2, justifySelf: 'start', marginLeft: -8 }}>
-            <button aria-label="Menu" onClick={() => setMenuOpen(true)} style={{ ...iconBtn }}><NclIcon.menu s={22} /></button>
-            <IconButton variant="ghost" aria-label="Search" onClick={() => setSearchOpen(true)}><NclIcon.search /></IconButton>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20, justifySelf: 'start' }}>
-            <IconButton variant="ghost" aria-label="Search" onClick={() => setSearchOpen(true)} style={{ marginLeft: -8 }}><NclIcon.search /></IconButton>
-            <nav style={{ display: 'flex', gap: 26 }}>
-              {nav.map((n) => (
-                <button key={n} onClick={() => onNav('collection', n)} style={{
-                  background: 'none', border: 'none', cursor: 'pointer', padding: '6px 0',
-                  font: 'var(--text-eyebrow)', fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase',
-                  color: n === 'Sale' ? 'var(--sienna)' : (active === n ? 'var(--n-900)' : 'var(--n-600)'),
-                  borderBottom: active === n ? '1px solid var(--n-900)' : '1px solid transparent',
-                }}>{n === 'All' ? 'Shop all' : n}</button>
-              ))}
-              <a href="/studio/" style={{ padding: '6px 0', font: 'var(--text-eyebrow)', fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--n-900)', textDecoration: 'none' }}>Studio</a>
-            </nav>
-          </div>
-        )}
-        <button onClick={() => onNav('home')} style={{ background: 'none', border: 'none', cursor: 'pointer', position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
-          <img src={window.IMG('img/logo-black.png')} alt="Nonchalant" style={{ height: mobile ? 18 : 22, display: 'block' }} />
-        </button>
-        <div style={{ display: 'flex', gap: 2, justifyContent: 'flex-end', alignItems: 'center' }}>
+      <div className="mast">
+        <div className="tools">
+          {mobile && <button aria-label="Menu" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)} style={iconBtn}><NclIcon.menu s={21}/></button>}
+          <button aria-label="Search" onClick={()=>setSearchOpen(true)} style={iconBtn}><NclIcon.search /></button>
+        </div>
+        <button className="brand" onClick={()=>onNav('home')}><img src="img/logo-black.png" alt="Nonchalant" /></button>
+        <nav className="departments" aria-label="Collections">
+          {nav.map(n=><a key={n} aria-current={active===n?'page':undefined} href={'#c/'+n} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go('collection',n)}}}>{n==='All'?'Shop all':n}</a>)}
+          <a href="/studio/">Studio</a>
+        </nav>
+        <div className="actions">
           <button onClick={() => onNav('rewards')} aria-label="Rewards" style={{ ...iconBtn }}>
             <img src={window.IMG('img/non-badge.png')} alt="" style={{ width: 28, height: 28, display: 'block', opacity: active === 'rewards' ? 1 : 0.82 }} />
           </button>
@@ -1160,8 +1155,8 @@ function Nav({ onNav, onCart, cartCount, active }) {
 
       {/* Mobile slide-in menu */}
       {mobile && (
-        <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(26,22,19,.4)', opacity: menuOpen ? 1 : 0, pointerEvents: menuOpen ? 'auto' : 'none', transition: 'opacity var(--dur-base) var(--ease-standard)' }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', left: 0, top: 0, height: '100%', width: '82%', maxWidth: 330, background: 'var(--surface-page)', boxShadow: 'var(--shadow-lg)', transform: menuOpen ? 'translateX(0)' : 'translateX(-100%)', transition: 'transform var(--dur-slow) var(--ease-out)', display: 'flex', flexDirection: 'column' }}>
+        <div aria-hidden={!menuOpen} onClick={() => setMenuOpen(false)} style={{visibility:menuOpen?"visible":"hidden", position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(26,22,19,.4)', opacity: menuOpen ? 1 : 0, pointerEvents: menuOpen ? 'auto' : 'none', transition: 'opacity var(--dur-base) var(--ease-standard)' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', left: 0, top: 0, height: '100%', overflowY: 'auto', width: '82%', maxWidth: 330, background: 'var(--surface-page)', boxShadow: 'var(--shadow-lg)', transform: menuOpen ? 'translateX(0)' : 'translateX(-100%)', transition: 'transform var(--dur-slow) var(--ease-out)', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 20px', borderBottom: '1px solid var(--border-subtle)' }}>
               <img src={window.IMG('img/logo-black.png')} alt="Nonchalant" style={{ height: 18, display: 'block' }} />
               <button aria-label="Close menu" onClick={() => setMenuOpen(false)} style={{ ...iconBtn, width: 36, height: 36 }}><NclIcon.close /></button>
@@ -1219,7 +1214,7 @@ function Nav({ onNav, onCart, cartCount, active }) {
   );
 }
 
-function Footer({ onNav }) {
+function Footer({ onNav, onPerk }) {
   const mobile = window.useIsMobile(760);
   const [legal, setLegal] = React.useState(null);
   const shop = ['All', 'New', 'Tees', 'Hoodies', 'Bottoms', 'Basics', 'Sale'];
@@ -1233,35 +1228,13 @@ function Footer({ onNav }) {
     <footer style={{ position: 'relative', overflow: 'hidden', background: 'var(--n-900)', color: 'var(--n-300)', padding: mobile ? '44px 20px 32px' : '64px 40px 40px' }}>
       <Figure color="rgba(255,255,255,.05)" style={{ position: 'absolute', right: mobile ? -30 : 40, bottom: -40, width: mobile ? 200 : 300, height: mobile ? 276 : 414, pointerEvents: 'none' }} />
 
-      {/* For your safety — the trust band */}
-      <div style={{ position: 'relative', marginBottom: mobile ? 40 : 56, paddingBottom: mobile ? 36 : 48, borderBottom: '1px solid var(--n-800)' }}>
-        <div style={{ font: 'var(--text-eyebrow)', fontSize: 11, letterSpacing: '.26em', textTransform: 'uppercase', color: 'var(--fawn)', marginBottom: 16 }}>For your safety</div>
-        <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: mobile ? 25 : 34, lineHeight: 1.1, letterSpacing: '-.01em', color: 'var(--n-50)', margin: '0 0 8px', maxWidth: 680, textWrap: 'balance' }}>Shop without a second thought.</h3>
-        <p style={{ font: 'var(--text-body)', color: 'var(--n-400)', margin: '0 0 32px', maxWidth: 560, textWrap: 'pretty' }}>Your details are yours — full stop. We built this to be safe to shop, not to mine you for data. Here’s exactly what that means.</p>
-        <div style={{ display: 'grid', gridTemplateColumns: mobile ? '1fr' : 'repeat(3, 1fr)', gap: mobile ? 24 : 36 }}>
-          {[
-            [(<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>), 'Encrypted, always', 'Every page loads over secure HTTPS. That padlock in your browser means what you send stays strictly between you and us.'],
-            [(<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z"/><path d="M4 4l16 16"/></svg>), 'Never sold, never hoarded', 'We keep only what your order actually needs, and we never sell it to anyone. Want it wiped? One email and it’s gone.'],
-            [(<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 9.5h18"/><path d="M7 14.5h4"/></svg>), 'Payments sealed by Stripe', 'Card details go straight to Stripe, the same processor trusted by millions of stores. They never touch our site — we literally can’t see your number.'],
-          ].map((it, i) => (
-            <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 999, background: 'rgba(216,185,155,.12)', border: '1px solid rgba(216,185,155,.24)', color: 'var(--fawn)', flexShrink: 0 }}>{it[0]}</span>
-              <div style={{ font: 'var(--text-body)', fontWeight: 600, color: 'var(--n-50)' }}>{it[1]}</div>
-              <p style={{ font: 'var(--text-body-sm)', color: 'var(--n-400)', margin: 0, lineHeight: 1.6, textWrap: 'pretty' }}>{it[2]}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
       <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: mobile ? '1fr 1fr' : '1.4fr 1fr 1fr', gap: mobile ? '32px 24px' : 40 }}>
         <div style={{ gridColumn: mobile ? '1 / -1' : 'auto' }}>
           <img src={window.IMG('img/logo-white.png')} alt="Nonchalant" style={{ height: 22, marginBottom: 18, display: 'block' }} />
           <p style={{ font: 'var(--text-body-sm)', color: 'var(--n-400)', maxWidth: 240, lineHeight: 1.6 }}>
-            effortless, on purpose. softness engineered to disappear.
+            Effortless, on purpose.
           </p>
-          <p style={{ font: 'var(--text-body-sm)', color: 'var(--n-500)', maxWidth: 260, lineHeight: 1.6, marginTop: 14, fontStyle: 'italic' }}>
-            Coded by hand — not the drag-and-drop template half the internet runs on. Yes, even that billion-dollar celebrity shapewear empire. This one’s actually ours.
-          </p>
+          <button style={{...linkStyle,marginTop:16,textDecoration:'underline',textUnderlineOffset:5}} onClick={onPerk}>Join Non. Circle</button>
         </div>
         <div>
           <div style={{ font: 'var(--text-eyebrow)', fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: 'var(--n-100)', marginBottom: 16 }}>Shop</div>
@@ -1321,50 +1294,40 @@ function Home({ onNav, onAdd }) {
   }).sort((a, b) => a.id === 'foreign-zip-up' ? -1 : b.id === 'foreign-zip-up' ? 1 : 0);
   const allowVideo = !navigator.connection?.saveData && !/2g/.test(navigator.connection?.effectiveType||'') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const videoRef = React.useRef(null);
+  const [paused,setPaused]=React.useState(true);
   const [videoReady, setVideoReady] = React.useState(false);
   React.useEffect(() => { const v = videoRef.current; if (v) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } }, []);
   return (
     <div>
       {/* Hero — full-bleed autoplay video with the copy overlaid (RTA-style) */}
-      <section style={{ position: 'relative', width: '100%', height: '100vh', minHeight: mobile ? 520 : 580, overflow: 'hidden', background: '#0E0B08 url(./drop-hoodies/hero-poster.webp) center / cover no-repeat' }}>
+      <section className="film">
         {allowVideo && <video ref={videoRef} autoPlay muted loop playsInline poster="./drop-hoodies/hero-poster.webp" preload="metadata" aria-hidden="true"
-          onCanPlay={() => setVideoReady(true)} onPlaying={() => { setVideoReady(true); if (!videoRef.current || videoRef.current.__pinned) return; videoRef.current.__pinned = true; window.pin && window.pin('watchvideo', { video_title: 'Nonchalant Hoodies & Zip-Ups' }); }} onLoadedData={() => setVideoReady(true)}
-          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+          onPause={()=>setPaused(true)} onPlay={()=>setPaused(false)} onCanPlay={() => setVideoReady(true)} onPlaying={() => { setVideoReady(true); if (!videoRef.current || videoRef.current.__pinned) return; videoRef.current.__pinned = true; window.pin && window.pin('watchvideo', { video_title: 'Nonchalant Hoodies & Zip-Ups' }); }} onLoadedData={() => setVideoReady(true)}
+          onError={(e) => { setVideoReady(false);e.currentTarget.style.display = 'none'; }}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: videoReady ? 1 : 0, transition: 'opacity .5s var(--ease-standard)' }}>
           <source src="./drop-hoodies/hero.mp4" type="video/mp4" />
         </video>}
-        {/* legibility scrim */}
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(18,14,10,.34) 0%, rgba(18,14,10,0) 30%, rgba(18,14,10,.06) 55%, rgba(18,14,10,.78) 100%)' }} />
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end' }}>
-          <div style={{ width: '100%', maxWidth: 1280, margin: '0 auto', padding: mobile ? '0 22px 38px' : '0 46px 58px', textAlign: mobile ? 'center' : 'left' }}>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: mobile ? 'clamp(36px, 10.5vw, 52px)' : 82, color: '#fff', margin: 0, lineHeight: .95, letterSpacing: '-.025em', textShadow: '0 2px 34px rgba(0,0,0,.42)' }}>New Hoodies &amp; Zip-Ups</h1>
-            <div style={{ marginTop: mobile ? 22 : 30, display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: mobile ? 'center' : 'flex-start' }}>
-              <Button variant="primary" size="lg" onClick={() => onNav('collection', 'Hoodies')} style={{ background: '#fff', color: 'var(--n-900)', border: '1px solid #fff', boxShadow: '0 10px 30px rgba(0,0,0,.35)' }}>Shop Hoodies</Button>
-            </div>
-          </div>
+        <div className="caption">
+          <span className="label">New arrivals</span>
+          <h1>Hoodies &amp; Zip‑Ups</h1>
+          <a className="line" href="#c/Hoodies">Explore the collection <span aria-hidden="true">→</span></a>
+        </div>
+        {allowVideo && videoReady && <button className="play" aria-label={paused?'Play video':'Pause video'} onClick={()=>paused?videoRef.current.play().catch(()=>{}):videoRef.current.pause()}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d={paused?'M4 2L14 8 4 14Z':'M4 2h2v12H4zM10 2h2v12h-2z'}/></svg>
+        </button>}
+      </section>
+      <section className="collection">
+        <h2>Shop by category</h2>
+        <div className="tiles">
+          {categories.map(c=><a key={c.name} href={'#c/'+encodeURIComponent(c.name)}>
+            <img alt="" src={c.img} loading="lazy" decoding="async"/>
+            <span>{c.name}</span>
+          </a>)}
         </div>
       </section>
-
-      {/* Category rail */}
-      <section style={{ background: '#14100D', padding: mobile ? '36px 20px 12px' : '56px 40px 24px' }}>
-        <h2 style={{ font: 'var(--text-h2)', color: '#F4EFE8', margin: 0, marginBottom: mobile ? 18 : 26 }}>Shop by category</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: mobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: mobile ? 12 : 16 }}>
-          {categories.map((c) => (
-            <button key={c.name} onClick={() => onNav('collection', c.name)} style={{ border: 'none', padding: 0, background: 'none', cursor: 'pointer', textAlign: 'left' }}>
-              <Shot img={c.img} fill={c.fill} ratio="1 / 1" style={{ borderRadius: 'var(--radius-md)' }} />
-              <div style={{ font: 'var(--text-eyebrow)', fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(244,239,232,.85)', marginTop: 12 }}>{c.name}</div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Product grid */}
-      <section style={{ background: 'var(--surface-page)', padding: mobile ? '28px 20px 12px' : '40px 40px 24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: mobile ? 20 : 28 }}>
-          <h2 style={{ font: 'var(--text-h2)', fontSize: mobile ? 26 : undefined, margin: 0, color: 'var(--n-900)' }}>Hot right now</h2>
-          <button onClick={() => onNav('collection', 'Hoodies')} style={{ background: 'none', border: 'none', cursor: 'pointer', font: 'var(--text-eyebrow)', fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--n-600)' }}>View all →</button>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: mobile ? 'repeat(2, 1fr)' : (tab ? 'repeat(3, 1fr)' : 'repeat(4, 1fr)'), gap: mobile ? '22px 14px' : '28px 24px' }}>
+      <section className="collection picks">
+        <div className="sectionHeading"><h2>Hot right now</h2><a href="#c/Hoodies" className="line">View all <span aria-hidden="true">→</span></a></div>
+        <div className="tiles">
           {hotProducts.map((p) => (
             <ProductCard key={p.id} name={p.name} price={p.price} badge={p.badge} swatchColor={p.fill} colors={p.colors}
               image={<Shot img={p.img} fill={p.fill} />}
@@ -1372,45 +1335,17 @@ function Home({ onNav, onAdd }) {
           ))}
         </div>
       </section>
-
-      {/* Rewards band */}
-      <section style={{ padding: mobile ? '0 20px' : '0 40px', margin: mobile ? '44px 0 8px' : '64px 0 8px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: mobile ? '1fr' : '1.2fr 1fr', gap: mobile ? 16 : 24, alignItems: 'stretch' }}>
-          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-lg)', padding: mobile ? '32px 26px' : 44, background: 'linear-gradient(150deg, var(--sand), var(--clay))' }}>
-            <img src={window.IMG('img/non-badge.png')} alt="" aria-hidden="true" style={{ position: 'absolute', right: mobile ? 16 : 22, top: mobile ? 16 : 22, width: mobile ? 64 : 84, height: mobile ? 64 : 84, pointerEvents: 'none' }} />
-            <div style={{ position: 'relative' }}>
-              <div style={{ font: 'var(--text-eyebrow)', fontSize: 11, letterSpacing: '.26em', textTransform: 'uppercase', color: 'var(--sienna)', marginBottom: 14 }}>non. circle</div>
-              <h2 style={{ font: 'var(--text-h1)', fontSize: mobile ? 30 : 38, margin: '0 0 12px', color: 'var(--n-900)', lineHeight: 1.05, textWrap: 'balance' }}>Every order earns. Every point counts.</h2>
-              <p style={{ font: 'var(--text-body)', color: 'var(--n-700)', margin: '0 0 26px', maxWidth: 400 }}>2 points per $1, plus perks for reviews, referrals and birthdays. Redeem for money off and free pieces.</p>
-              <Button variant="primary" onClick={() => onNav('rewards')}>Join the circle</Button>
-            </div>
-          </div>
-          <div style={{ display: 'grid', gridTemplateRows: 'repeat(3, 1fr)', gap: mobile ? 10 : 14 }}>
-            {[['Every order', '2 points per $1 spent', '+2 / $1'], ['Write a review', 'Share a fit photo', '+150'], ['Refer a friend', 'They get 10% off their first piece', '+400']].map((w) => (
-              <div key={w[0]} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: mobile ? '16px 20px' : '0 24px', borderRadius: 'var(--radius-md)', background: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ font: 'var(--text-body)', fontWeight: 600, color: 'var(--n-900)' }}>{w[0]}</div>
-                  <div style={{ font: 'var(--text-body-sm)', color: 'var(--n-600)', marginTop: 2 }}>{w[1]}</div>
-                </div>
-                <span style={{ font: 'var(--text-body-sm)', fontWeight: 600, color: 'var(--sienna)', whiteSpace: 'nowrap' }}>{w[2]}</span>
-              </div>
-            ))}
-          </div>
+      <a className="studioFeature" href="/studio/">
+        <div className="looks">
+          {['athletics-retro','love-oat'].map(look=><img key={look} alt="" loading="lazy" src={'studio/wardrobe/braids-'+look+'.webp'}/>)}
         </div>
-      </section>
-
-      {/* Editorial band */}
-      <section style={{ margin: mobile ? '44px 0' : '64px 0', display: 'grid', gridTemplateColumns: mobile ? '1fr' : '1fr 1fr', minHeight: mobile ? 0 : 460 }}>
-        <div style={{ order: mobile ? 2 : 1, background: 'var(--sand)', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: mobile ? '34px 24px' : '0 64px' }}>
-          <div style={{ font: 'var(--text-eyebrow)', fontSize: 12, letterSpacing: '.24em', textTransform: 'uppercase', color: 'var(--sienna)', marginBottom: 18 }}>Non. Athletics</div>
-          <h2 style={{ font: 'var(--text-h1)', fontSize: mobile ? 34 : 48, margin: 0, color: 'var(--n-900)', lineHeight: 1.05 }}>heavy fleece,<br />worn in.</h2>
-          <p style={{ font: 'var(--text-body)', color: 'var(--n-700)', maxWidth: 380, marginTop: 20 }}>Garment-dyed heavyweight fleece with a full-zip hood — boxy, pre-distressed, unisex in sizes XS–XXL. Effortless, on purpose.</p>
-          <div style={{ marginTop: 28 }}><Button variant="primary" onClick={() => onNav('collection', 'All')}>Shop the collection</Button></div>
+        <div className="studioCopy">
+          <span className="label">Virtual fitting room</span>
+          <h2>Nonchalant Studio</h2>
+          <p>Switch models, mix pieces and see the full look.</p>
+          <span className="line">Enter Studio <span aria-hidden="true">↗</span></span>
         </div>
-        <div style={{ order: mobile ? 1 : 2 }}>
-          <img src={(categories.find((c) => c.name === 'Hoodies') || categories[0]).img} alt="" loading="lazy" style={{ display: 'block', width: '100%', height: mobile ? 'auto' : '100%', aspectRatio: mobile ? '1 / 1' : 'auto', objectFit: 'cover', background: '#1A1613' }} />
-        </div>
-      </section>
+      </a>
     </div>
   );
 }
@@ -1590,7 +1525,7 @@ function Product({ product, onAdd, onNav }) {
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: mobile ? '1fr' : '1.3fr 1fr', gap: mobile ? 28 : 56, alignItems: 'start' }}>
         {/* Gallery */}
-        <div style={{ position: mobile ? 'static' : 'sticky', top: 92 }}>
+        <div style={{ position: mobile ? 'static' : 'sticky', top: 116 }}>
           <div ref={galleryRef} style={{ position: 'relative', borderRadius: 'var(--radius-md)', overflow: 'hidden', cursor: faces.length > 1 ? 'grab' : 'default', touchAction: 'pan-y', userSelect: 'none', WebkitUserSelect: 'none' }}>
             {cur ? <Shot img={cur.img} fill={tile} ratio="1 / 1" pad="6%" /> : null}
             {faces.length > 1 && (
@@ -1628,7 +1563,7 @@ function Product({ product, onAdd, onNav }) {
           )}
         </div>
         {/* Buy box */}
-        <div style={{ position: mobile ? 'static' : 'sticky', top: 92, display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div style={{ position: mobile ? 'static' : 'sticky', top: 116, display: 'flex', flexDirection: 'column', gap: 20 }}>
           {p.badge && <Badge tone="neutral">{p.badge}</Badge>}
           <div>
             <h1 style={{ font: 'var(--text-h2)', margin: '0 0 8px', color: 'var(--n-900)' }}>{p.name}</h1>
@@ -2445,12 +2380,6 @@ function App() {
   const [popupOpen, setPopupOpen] = React.useState(false);
   const [thanks, setThanks] = React.useState(false);
 
-  React.useEffect(() => {
-    let seen = false; try { seen = !!localStorage.getItem('ncl-popup-v1-seen'); } catch (e) {}
-    if (seen || parseHash().page === 'admin') return;
-    const t = setTimeout(() => setPopupOpen(true), 30000);
-    return () => clearTimeout(t);
-  }, []);
   const closePopup = () => { try { localStorage.setItem('ncl-popup-v1-seen', '1'); } catch (e) {} setPopupOpen(false); };
   const claimPerk = (email) => { window.NCLPerk.activate(email); try { localStorage.setItem('ncl-popup-v1-seen', '1'); } catch (e) {} window.pin('lead', { lead_type: 'Newsletter' }); window.pin('signup', {}); setRev((r) => r + 1); };
 
@@ -2547,7 +2476,7 @@ function App() {
           {route.page === 'product' && <Product product={route.arg} onAdd={addToCart} onNav={onNav} />}
         </>}
       </main>
-      <Footer onNav={onNav} />
+      <Footer onNav={onNav} onPerk={()=>setPopupOpen(true)} />
       <CartDrawer open={cartOpen} items={cart} onClose={() => setCartOpen(false)} onQty={onQty} onRemove={onRemove} onNav={onNav} />
       <RewardsPopup open={popupOpen} onClose={closePopup} onClaim={claimPerk} />
       <ThankYou open={thanks} earned={earned} onNav={onNav} onClose={() => setThanks(false)} />

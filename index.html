@@ -476,6 +476,80 @@ pintrk('page');
   --dur-slow: 480ms; /* @kind other */
 }
 
+:root{--edge:clamp(18px,4vw,88px);--space:clamp(40px,5vw,92px)}
+.mast{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 var(--edge);height:76px;gap:10px}
+.mast button,.play{background:none;border:0;cursor:pointer;padding:0}
+.brand{grid-area:1/1;justify-self:start}
+.brand img{height:23px;display:block}
+.tools,.actions{display:flex;align-items:center;justify-self:end;grid-area:1/3}
+.tools{margin-right:84px}
+.departments{display:flex;position:relative;align-items:center;gap:clamp(21px,2.3vw,44px);grid-area:1/2;min-width:0;overflow-x:auto;scrollbar-width:none}
+.departments::-webkit-scrollbar{display:none}
+.departments a,.label,.line{font:600 11px/1.3 var(--font-display);letter-spacing:.13em;text-transform:uppercase;text-decoration:none;color:inherit}
+.departments a{position:relative;display:flex;align-items:center;min-height:44px;white-space:nowrap;color:var(--n-800)}
+.departments a:after{content:'';position:absolute;bottom:6px;left:0;right:0;height:1px;background:currentColor;transform:scaleX(0);transition:transform .22s}
+.departments a:hover:after,.departments [aria-current]:after{transform:scaleX(1)}
+.departments a:focus-visible{outline-offset:-2px}
+.film{position:relative;isolation:isolate;overflow:hidden;height:calc(100vh - 106px);height:calc(100svh - 106px);min-height:310px;max-height:1050px;background:#221b16 url(drop-hoodies/hero-poster.webp) center/cover}
+.film:after,.tiles>a:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(12,8,5,.69),transparent 58%);pointer-events:none}
+.caption,.play{position:absolute;z-index:1;color:white;bottom:clamp(25px,6vh,80px)}
+.caption{left:var(--edge)}
+.label{letter-spacing:.21em;display:block}
+.caption h1{font:500 clamp(28px,6vw,102px)/1.04 var(--font-display);letter-spacing:-.045em;margin:12px 0 16px}
+.line{display:inline-flex;align-items:center;gap:16px;padding:10px 0 6px;border-bottom:1px solid;letter-spacing:.1em}
+.line span{font:400 20px/1 var(--font-body);transition:transform .25s}
+.line:hover span,.studioFeature:hover .line span{transform:translateX(4px)}
+.play{right:var(--edge);width:42px;height:42px;border:1px solid #ffffff9c;border-radius:50%;display:grid;place-items:center;background:#18161333}
+.collection{margin:var(--space) var(--edge)}
+.collection h2,.studioFeature h2{font:500 clamp(27px,3vw,56px)/1.08 var(--font-display);letter-spacing:-.045em;margin:0}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.4vw,24px);margin-top:clamp(20px,2vw,34px)}
+.tiles>a{display:block;position:relative;overflow:hidden;aspect-ratio:4/5;background:var(--sand);color:white}
+.tiles>a img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .65s}
+.tiles>a span{position:absolute;bottom:8%;left:8%;right:8%;z-index:1;display:flex;align-items:center;justify-content:space-between;font:500 clamp(18px,1.85vw,38px)/1 var(--font-display);letter-spacing:-.025em}
+.tiles>a span:after{content:'↗';font-size:.8em}
+@media(hover:hover){.tiles>a:hover img{transform:scale(1.04)}}
+.sectionHeading{display:flex;align-items:center;justify-content:space-between}
+.picks{border-top:1px solid var(--border-subtle);padding-top:var(--space)}
+.studioFeature{display:grid;grid-template-columns:1.15fr 1fr;background:#eeeae3;color:var(--n-900);margin:var(--space) var(--edge);text-decoration:none}
+.looks{display:flex;background:white;mix-blend-mode:multiply;padding:5%}
+.looks img{display:block;width:50%;object-fit:contain;max-height:570px}
+.studioCopy{align-self:center;padding:var(--edge)}
+.studioCopy h2{margin:18px 0 12px}
+.studioCopy p{font:var(--text-body);margin:0 0 18px}
+@media(max-width:1160px){
+.mast{grid-template-columns:1fr auto 1fr;height:auto;gap:0;padding:0}
+.brand{grid-area:1/2;justify-self:center}
+.brand img{height:19px}
+.tools{grid-area:1/1;justify-self:start;margin:0 0 0 max(6px,calc(var(--edge) - 12px));height:54px}
+.actions{margin-right:max(6px,calc(var(--edge) - 12px))}
+.departments{grid-area:2/1/3/4;border-top:1px solid #22191012;gap:clamp(19px,3.5vw,40px);padding:0 var(--edge)}
+.departments a:first-child{margin-left:auto}
+.departments a:last-child{margin-right:auto}
+.film{height:calc(100vh - 129px);height:calc(100svh - 129px)}
+}
+@media(max-width:760px){
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+.picks .tiles{row-gap:26px}
+.studioFeature{grid-template-columns:1fr}
+.studioCopy{text-align:center;padding:16px 16px 32px}
+.looks img{max-height:310px}
+.caption h1{font-size:8.5vw;margin:10px 0}
+.departments a,.label,.line{font-size:10.5px}
+.departments{gap:21px}
+}
+@media(max-height:500px) and (orientation:landscape){
+.mast .tools{height:44px}
+.departments a{min-height:36px}
+.film{min-height:235px;height:calc(100svh - 111px)}
+.caption,.play{bottom:16px}
+.caption h1{font-size:clamp(26px,5vw,46px);margin:6px 0}
+}
+@media(prefers-reduced-motion:reduce){.tiles>a img,.departments a:after,.line span{transition:none}}
+.tiles>a span:after,.line span{content:'';display:inline-block;width:16px;height:16px;flex:none;font-size:0;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23191511' stroke-width='1.5'%3E%3Cpath d='M1 10h17m-7-7 7 7-7 7'/%3E%3C/svg%3E")}
+.tiles>a span:after,.caption .line span{filter:brightness(0) invert(1)}
+.tiles>a span:after,.studioFeature .line span{transform:rotate(-45deg)}
+.studioFeature:hover .line span{transform:translate(2px,-2px) rotate(-45deg)}
+@media(max-width:600px){.departments{scroll-padding-inline:16px;mask-image:linear-gradient(to right,#000 96%,transparent)}.departments a:last-child{padding-right:14px}}
 </style>
 <style>
   * { box-sizing: border-box; }
@@ -498,4 +572,4 @@ pintrk('page');
 <link rel="preload" as="image" href="drop-hoodies/hero-poster.webp" fetchpriority="high">
 </head><body><div id="root"><main style="display:grid;place-content:center;text-align:center;min-height:90vh;font:16px system-ui"><h1>NONCHALANT®</h1><p id="status">Opening the store…</p><a href="./">Reload store</a><a href="mailto:help@non-chalant.com">Contact support</a><noscript>Enable JavaScript to shop.</noscript></main></div>
 <script>setTimeout(function(){var el=document.getElementById('status');if(el)el.textContent='Still waiting for the store. Check your connection and reload.'},12000)</script>
-<script defer src="store-c7df22cb0106.js"></script></body></html>
+<script defer src="store-7cc50d115f1d.js"></script></body></html>
