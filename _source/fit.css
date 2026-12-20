@@ -50,7 +50,7 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 .fit .detail{display:block;width:100%;max-height:60vh;object-fit:contain}
 .fit .switch{text-decoration:underline;padding:10px 0}
 @media(max-height:700px){.fit .intro{display:none}.fit nav{margin:0}.fit .rail{padding:12px 22px}.fit{--head:48px}.fit .choice{padding:10px 0}.fit .finish{padding:0}.fit .primary{padding:13px 16px}.fit .finish p{font-size:12px}.fit .models{flex-direction:column}.fit .rack{grid-template-columns:repeat(4,1fr)}}
-@media(max-width:760px) and (orientation:portrait),(max-width:580px){
+@media(max-width:760px) and (orientation:portrait),(max-width:519px){
 .fit{--head:50px;min-height:535px}
 .fit main{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto}
 .fit .intro{display:none}
@@ -68,12 +68,12 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 .fit .primary{padding:14px 16px}
 .fit dialog{padding:16px}
 }
-@media(max-height:440px) and (min-width:581px){.fit{min-height:315px}.fit .rail{padding:0 14px 7px}.fit .models span{width:30px;height:30px}.fit .choice{font-size:12px}.fit nav button{padding:10px 0}.fit .rack{display:flex}.fit .rack button{width:min(20vh,94px);flex:none}.fit .finish p{font-size:10px;margin:6px 0}.fit .zoom,.fit .zip{font-size:9px}}
+@media(max-height:440px) and (min-width:520px){.fit{min-height:315px}.fit .rail{padding:0 14px 7px}.fit .models span{width:30px;height:30px}.fit .choice{font-size:12px}.fit nav button{padding:10px 0}.fit .rack{display:flex}.fit .rack button{width:min(20vh,94px);flex:none}.fit .finish p{font-size:10px;margin:6px 0}.fit .zoom,.fit .zip{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.fit canvas{transition:none}}
 .fit .rack{grid-auto-rows:max-content;align-content:start}
 .fit .rack button{position:relative;align-self:start}
 .fit .rack button[aria-pressed=true]:not(.none):after{content:'✓';position:absolute;right:5px;top:5px;background:white;border-radius:50%;width:18px;height:18px;line-height:18px;color:#191714;font-size:12px}
-@media(max-height:440px) and (min-width:581px){.fit .rack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.fit .rack button{width:100%}}
+@media(max-height:440px) and (min-width:520px){.fit .rack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.fit .rack button{width:100%}}
 @media(min-width:761px) and (min-height:701px){
 .fit .rail{padding-block:clamp(22px,4vh,56px)}
 .fit .rack{grid-template-columns:repeat(3,minmax(0,min(100%,max(92px,calc(29vh - 118px)))))}
@@ -82,3 +82,34 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 .fit .shots{display:flex;gap:8px;flex-wrap:wrap}
 .fit .shots button{padding:9px 12px;border:1px solid #c4beb4;border-radius:3px;font-size:13px}
 .fit .shots button[aria-pressed=true]{background:#211e19;color:white}
+
+.fit .trySizes{display:flex;align-items:center;gap:5px;min-height:42px;margin-top:8px}
+.fit .trySizes span{font-size:12px;color:#605850;margin-right:5px}
+.fit .trySizes button{flex:1;min-width:0;height:38px;font-size:13px;font-weight:500;border:1px solid #d6d1ca;border-radius:4px}
+.fit .trySizes button[aria-pressed=true]{background:#201e1b;color:#fff;border-color:#201e1b}
+.fit .finish p{font-size:12px;min-height:1.4em}
+@media(max-width:580px),(max-height:480px){
+.fit .trySizes{gap:4px;min-height:34px;margin-top:7px}
+.fit .trySizes button{font-size:12px;height:34px}
+.fit .finish p{font-size:11px;margin:5px 0}
+.fit .finish{padding-top:0}
+.fit .choice{padding:8px 0}
+.fit .rail{padding-inline:12px}
+}
+@media(max-height:400px) and (min-width:520px){
+.fit .choice{font-size:11px;padding:6px 0}
+.fit .finish p{font-size:10px}
+.fit .primary{padding-block:10px}
+.fit .rack{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+
+@media(max-width:680px) and (orientation:landscape) and (min-width:520px){
+.fit main{grid-template-columns:48% 52%}
+.fit .choice{font-size:11px}
+.fit .models span{width:26px;height:26px}
+.fit .trySizes span{font-size:10px;margin-right:0}
+.fit .zoom,.fit .zip{padding:8px 6px;font-size:8px}
+.fit .rail{padding-inline:9px}
+.fit nav button{font-size:10px}
+.fit .rack{gap:5px}
+}

@@ -29,8 +29,9 @@ const inkEnd={1:136,3:129,4:157,5:142,7:99,[ASL]:90,[ZIP]:106,[ATH]:151,
  'stacked-logo-pull-over':110,'graffiti-pull-over':119,'skeleton-pull-over':104};
 const cache=new Map();
 function photo(src){
+ if(!cache.has(src)&&cache.size>=10)cache.delete(cache.keys().next().value);
  if(!cache.has(src))cache.set(src,new Promise((yes,no)=>{const im=new Image();im.onload=()=>yes(im);im.onerror=()=>{cache.delete(src);no(Error(src))};im.src=src}));
- return cache.get(src)
+ const pending=cache.get(src);cache.delete(src);cache.set(src,pending);return pending
 }
 async function texture(src){
  const im=await photo(src);
@@ -126,13 +127,106 @@ function softenHands(data,original,hem){
  }
 }
 
-async function renderLook(model,tee,outer,pants,open){
+// The templates have no measured body circumferences. Chart deltas control
+// visible ease and length, not a prediction of whether a size will fit.
+const steps=['XS','S','M','L','XL','XXL'];
+function gradeFor(item,sizes,female){
+ const chart=sizeCharts[item.id], size=sizes[item.key]||'M';
+ const n=steps.indexOf(size)-2;
+ const i=chart?.sizes.indexOf(size);
+ const measure=(name,otherwise)=>chart?.values[chart.labels.indexOf(name)]?.[i]??otherwise;
+ const unit=(female?904/65:918/70);
+ const short=[1,3,4].includes(item.id);
+ const chest=measure('Chest width',25+n*.8);
+ const length=measure('Length',27.2+n*.8);
+ const shoulder=measure('Shoulder',chest);
+ const sleeve=measure('Sleeve',22.8+n*.4);
+ // Ease is shared between front, back and sides. A cuff pools extra fabric.
+ const width=clamp((chest-24.4)*3.55+(female?4:0),-16,17);
+ const drop=clamp((length-27.2)*unit*.83+(female?10:0),-46,49);
+ const reach=clamp((sleeve-(short?9.4:23)+(shoulder-24)*.22)*unit*(short?.66:.38)+(female?4:0),-20,20);
+ return {width,drop,reach,short,n};
+}
+function ramp(lo,hi,v){
+ const t=clamp((v-lo)/(hi-lo),0,1);return t*t*(3-2*t)
+}
+// Resample only the dressed region. Pin the face, wrists and shoes. The
+// central panel, arms and trouser legs have separate falloff zones.
+function drape(ctx,hem,top,inner,bottom,unzip,female,original){
+ const frame=ctx.getImageData(0,0,512,1024), dst=frame.data,src=dst.slice();
+ const cuff=female?924:914;
+ // Hands sit in front of both the hem and the upper thigh. Extend fabric
+ // under this occlusion so resampling can't duplicate a finger at a new hem.
+ const hand=new Uint8Array(512*624);
+ for(let y=450;y<620;y++)for(const sign of [-1,1]){
+  let nearest=58;
+  for(let a=59;a<156;a++){
+   const x=256+sign*a,k=y*512+x,i=k*4;
+   if(original[i]-original[i+2]>14&&original[i]-original[i+1]>6){
+    hand[k]=1;
+    if(a<112){
+     const from=4*(y*512+256+sign*nearest);
+     for(let j=0;j<3;j++)src[i+j]=src[from+j];
+    }
+   }else if(a<88&&original[i+1]<218)nearest=a;
+  }
+ }
+ for(let y=183;y<953;y++){
+  const upper=ramp(185,279,y)*(1-ramp(top.short?365:438,top.short?422:533,y));
+  const leg=ramp(565,650,y)*(1-ramp(cuff-20,cuff+28,y));
+  const stack=ramp(705,cuff-8,y)*(1-ramp(cuff,cuff+32,y));
+  const sleeve=top.reach*ramp(211,top.short?338:461,y)*(1-ramp(top.short?366:470,top.short?442:535,y));
+  for(let x=44;x<468;x++){
+   const dx=x-256,a=Math.abs(dx),side=Math.sign(dx);
+   let sx=x,sy=y;
+   if(y<650){
+    const arm=ramp(81,116,a);
+    const center=unzip?1-ramp(26,47,a):0;
+    const drop=top.drop+center*clamp(inner.drop-top.drop,-13,13);
+    const edge=hem+drop;
+    const waist=ramp(315,edge,y)*(1-ramp(edge,647,y));
+    const body=1-ramp(84,105,a);
+    sy-=drop*waist*body+sleeve*arm;
+    // Keep logos near their original physical width. Move more fabric
+    // at the side seam than at the centre of the chest.
+    const extent=top.short?160:171;
+    const pull=ramp(27,extent,a);
+    sx-=side*top.width*upper*pull*(top.short?1-ramp(300,368,y)*(1-ramp(126,164,a)):1);
+    if(top.short) sx-=side*top.width*.48*ramp(50,96,a)*(1-arm)*ramp(363,412,y)*(1-ramp(452,512,y));
+   }
+   if(leg&&a<156){
+    const axis=52+15*ramp(602,900,y);
+    const spread=bottom.n*(.042+.009*ramp(760,898,y));
+    sx-=side*(a-axis)*spread*leg*ramp(0,20,a);
+    sy-=bottom.n*3.4*stack;
+   }
+   if((sx===x&&sy===y)||hand[y*512+x])continue;
+   const px=Math.floor(sx),py=Math.floor(sy),u=sx-px,v=sy-py;
+   const at=(py*512+px)*4,to=(y*512+x)*4;
+   for(let j=0;j<3;j++){
+    const k=at+j;
+    dst[to+j]=(src[k]*(1-u)+src[k+4]*u)*(1-v)+(src[k+2048]*(1-u)+src[k+2052]*u)*v;
+   }
+  }
+ }
+ ctx.putImageData(frame,0,0)
+}
+
+// Cache only the most recent ungraded outfit. A size change should not
+// rebuild the photographic texture, hand matte or leg artwork.
+let lastLook;
+async function renderLook(model,tee,outer,pants,open,sizes={}){
  const female=model==='woman', top=outer||tee, key=top.id, zip=[ZIP,ATH].includes(key);
+ const shape=gradeFor(top,sizes,female),inner=gradeFor(tee,sizes,female),lower=gradeFor(pants,sizes,female);
  const idx=zip?open?2:5:outer?key===7?4:1:key===ASL?3:0;
  const col=idx%3, center=(female?[263,251,246]:[266,255,251])[col];
  const hem=(female?[530,524,528,531,525,532]:[529,517,526,530,517,524])[idx];
- const [base,shirt,jacket,leg]=await Promise.all([photo('/studio/fit/'+model+(idx>=3?'long':'')+'.webp'),texture(tee.img),texture(top.img),texture(pants.img)]);
- fabric(shirt,tee.id);fabric(jacket,key);fabric(leg,pants.id);
+ const signature=[model,idx,top.img,pants.img,idx===2?tee.img+'@'+inner.width:''].join('|');
+ const out=document.createElement('canvas');out.width=512;out.height=1024;
+ const target=out.getContext('2d',{willReadFrequently:true});
+ if(lastLook?.signature!==signature){
+ const [base,shirt,jacket,leg]=await Promise.all([photo('/studio/fit/'+model+(idx>=3?'long':'')+'.webp'),texture(idx===2?tee.img:top.img),texture(top.img),texture(pants.img)]);
+ if(idx===2)fabric(shirt,tee.id);fabric(jacket,key);fabric(leg,pants.id);
  const athletic=key===ATH?jacket:null;
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=1024;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -165,7 +259,9 @@ async function renderLook(model,tee,outer,pants,open){
     light=female?g/130:(.94+(g-133)/185)*(.99-.17*Math.exp(-(y-hem)/6));
   }else{
     const id=under?tee.id:key;src=under?shirt:jacket;
-    const [cx,cy,scale]=cuts[id], neck=(female?221:211)+(id===4?9:id===ASL?13:id===7?29:id===5?17:id===3?20:id===1?13:31);
+    const [cx,cy,baseScale]=cuts[id];
+    const scale=baseScale*(under?1+inner.width*.003:1);
+    const neck=(under?inner.drop*.21:0)+(female?221:211)+(id===4?9:id===ASL?13:id===7?29:id===5?17:id===3?20:id===1?13:31);
     const arm=102+(y<300?8:0), sleeve=a>arm;
     // The open zip separates the two front panels at the tee boundary.
     const shift=idx===2&&!under?Math.min(46,Math.max(0,(y-190)*.41)):0;
@@ -205,7 +301,12 @@ async function renderLook(model,tee,outer,pants,open){
    d[i+j]=blend*result+(1-blend)*d[i+j]
   }
  }
- softenHands(data,original,hem);ctx.putImageData(data,0,0);await printLeg(ctx,pants,female);return canvas;
+ softenHands(data,original,hem);ctx.putImageData(data,0,0);await printLeg(ctx,pants,female);
+ lastLook={signature,canvas,original};
+ }
+ target.drawImage(lastLook.canvas,0,0);
+ drape(target,hem,shape,inner,lower,idx===2,female,lastLook.original);
+ return out;
 }
 // Interface
 const {useState:state,useEffect:effect,useRef:ref}=React;
@@ -224,9 +325,9 @@ function Studio(){
  const slots=ids.map((k,i)=>!k&&i===1?null:list.find(v=>v.key===k)||list.find(v=>group(v.id)===i));
  const [tee,layer,bottom]=slots,zip=[ZIP,ATH].includes(layer?.id),items=slots.filter(Boolean);
  const chosen=items.filter(p=>!omit[p.key]),total=chosen.reduce((n,p)=>n+Number(p.price.replace('$','')),0);
- const variant=items.map(p=>p.img).join('|');
+ const variant=items.map(p=>p.img+'@'+(sizes[p.key]||'M')).join('|');
  effect(()=>{let dead=false;fail(false);setWait(true);
- renderLook(model,tee,layer,bottom,zip&&open).then(c=>{
+ renderLook(model,tee,layer,bottom,zip&&open,sizes).then(c=>{
   if(dead)return;const ctx=surface.current.getContext('2d');ctx.clearRect(0,0,512,1024);ctx.drawImage(c,0,0);setWait(false)
  }).catch(()=>{if(!dead){fail(true);setWait(false)}});return()=>{dead=true}
  },[variant,open,model,retry]);
@@ -235,7 +336,12 @@ function Studio(){
   const next=[...ids];next[tab]=p?.key||null;
   if(tab===0){if(layer&&!zip)next[1]=null;unzip(true)}
   if(tab===1){unzip(true);if(p&&![ZIP,ATH].includes(p.id))exclude(v=>({...v,[tee.key]:true}));else exclude(v=>({...v,[tee.key]:false}))}
-  if(p)exclude(v=>({...v,[p.key]:false}));
+  if(p){
+   const previous=slots[tab];
+   if(previous?.id===p.id&&p.sizes.includes(sizes[previous.key])&&!sizes[p.key])
+    size(v=>({...v,[p.key]:v[previous.key]}));
+   exclude(v=>({...v,[p.key]:false}));
+  }
   select(next)
  }
  function save(next){setCart(next);try{localStorage.setItem('ncl-bag-v1',JSON.stringify(next))}catch{}}
@@ -248,12 +354,18 @@ function Studio(){
   save(next);showReview(false);showBag(true)
  }
  const active=slots[tab];
+ const previewSize=active&&(sizes[active.key]||'M');
+ function trySize(v){
+  size(prev=>({...prev,[active.key]:v}));
+  exclude(prev=>({...prev,[active.key]:false}));
+  if(tab===0){if(layer&&!zip)select([tee.key,null,bottom.key]);unzip(true)}
+ }
  effect(()=>{const el=rack.current,btn=el.querySelector('[aria-pressed=true]');if(!btn)return;const a=btn.getBoundingClientRect(),b=el.getBoundingClientRect();if(a.right>b.right||a.left<b.left)el.scrollLeft+=a.left-b.left+(a.width-b.width)/2;if(a.bottom>b.bottom||a.top<b.top)el.scrollTop+=a.top-b.top+(a.height-b.height)/2},[tab,active?.key]);
  return <><div className="fit">
  <header><a href="/" aria-label="Back to store"><img width="64" src="img/logo-black.png" alt="Nonchalant"/></a><h1>Studio</h1><button onClick={()=>showBag(true)}>Bag ({cart.reduce((a,v)=>a+v.qty,0)})</button></header>
  <main>
  <div className={'stage zoom'+zoom}>
- <canvas ref={surface} width="512" height="1024" aria-label={'Outfit preview, '+items.map(v=>v.title+' in '+v.name).join(', ')} style={{opacity:error?0:waiting?.5:1}}/>
+ <canvas ref={surface} width="512" height="1024" aria-label={'Outfit preview, '+items.map(v=>v.title+' in '+v.name+' size '+(sizes[v.key]||'M')).join(', ')} style={{opacity:error?0:waiting?.5:1}}/>
  <div className="models">{['woman','man'].map((m,i)=><button key={m} aria-label={i?'Male model':'Female model'} aria-pressed={model===m} onClick={()=>setModel(m)}><span style={{backgroundImage:'url(/studio/fit/'+m+'.webp)'}}/></button>)}</div>
  <span aria-live="polite" style={{position:'absolute',left:'5%',bottom:'5%',font:'500 11px var(--font-display)',background:'#ffffffed',padding:'5px 6px',borderRadius:4}}>Model {model==='man'?'5′10″':'5′5″'}</span>
  <button className="zoom"  onClick={()=>setZoom((zoom+1)%3)}>{['Zoom in','View pants','Full look'][zoom]}</button>
@@ -269,16 +381,19 @@ function Studio(){
  {list.filter(p=>group(p.id)===tab).map(p=><button key={p.key} aria-label={p.title+' '+p.name} title={p.title+' · '+p.name} aria-pressed={active?.key===p.key} onClick={()=>pick(p)}><img alt="" src={p.img}/></button>)}
  </div>
  <div className="finish">
- <p>{layer&&!zip?'The pullover covers the tee. Select a top to remove it.':zip&&!open?'Unzip to see the tee underneath.':'Preview only. Size selections don’t change the drape.'}</p>
+ <div className="trySizes" role="group" aria-label="Preview size">
+ {active?<><span>{sizes[active.key]?'Size':'Preview'}</span>{active.sizes.map(v=><button key={v} aria-pressed={v===previewSize} onClick={()=>trySize(v)}>{v}</button>)}</>:<span>Choose a layer to preview its fit.</span>}
+ </div>
+ <p>{active&&!sizeCharts[active.id]?'Estimated fit · Supplier sizing unconfirmed.':tab===0&&layer&&!(zip&&open)?'Select a size to view the tee.':'Estimated fit · Size guide in Review.'}</p>
  <button className="primary" onClick={()=>{setDetail(null);showReview(true)}}><span>Review outfit</span><span>${total} →</span></button></div>
  </section>
  </main>
  <dialog ref={panel} onCancel={()=>showReview(false)}><div className="bar"><h2>{detail?'Product photo':'Your outfit'}</h2><button onClick={()=>detail?setDetail(null):showReview(false)}>{detail?'Back':'Close'}</button></div>
  {detail?<><img className="detail" src={detail.src} alt={detail.title}/><p>{detail.title} · {detail.name}</p><div className="shots">{[detail.img,detail.back,...(detail.models||[])].map((src,i)=>src&&<button key={src} aria-pressed={detail.src===src} onClick={()=>setDetail({...detail,src})}>{i===0?'Front':i===1?'Back':'On body '+(i-1)}</button>)}</div></>:<>
- <p>Check the original photos and choose sizes. The model shows approximate styling, not a size simulation.</p>
+ <p>Unselected pieces preview at M. Confirm each size below. Fit is approximate.</p>
  {items.map(p=><div key={p.key} className="row"><button className="photo" onClick={()=>setDetail({...p,src:p.img})}><img src={p.img} alt={p.title}/>View photo</button><div>
  <label><input type="checkbox" checked={!omit[p.key]} onChange={()=>exclude({...omit,[p.key]:!omit[p.key]})}/>{p.title}</label>
- <p>{p.name} · {p.price}{p===tee&&layer&&!(open&&zip)?' · Under layer':''}</p>
+ <p>{p.name} · {p.price}{!sizeCharts[p.id]?' · Estimated fit':''}{p===tee&&layer&&!(open&&zip)?' · Under layer':''}</p>
  {!omit[p.key]&&<select aria-label={p.title+' size'} value={sizes[p.key]||''} onChange={e=>size({...sizes,[p.key]:e.target.value})}><option value="">Select size</option>{p.sizes.map(v=><option key={v}>{v}</option>)}</select>}
  </div>
  {!omit[p.key]&&sizeCharts[p.id]&&<details style={{gridColumn:'1 / -1',marginTop:-6}}><summary style={{fontSize:13,cursor:'pointer',padding:'5px 0'}}>Size guide</summary><Measurements id={p.id} size={sizes[p.key]}/></details>}
