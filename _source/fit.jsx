@@ -1,9 +1,32 @@
 // Site images supply the print, fabric color and texture. Grey model plates supply silhouette and light.
-// Texture rectangles in a normalized 200x200 listing image. Exclude backgrounds and neck openings.
 const ASL='custom-1784768577614', ATH='custom-1784768729323', RET='custom-1784768799561', ZIP='foreign-zip-up';
-const regions={1:[65,58,136,156],3:[64,58,136,156],4:[64,57,136,157],5:[65,65,135,149],7:[66,60,134,154],
- [ASL]:[66,61,134,154],[ATH]:[64,65,136,149],[ZIP]:[61,74,138,149],
- 'stacked-logo-pull-over':[61,72,139,145],'graffiti-pull-over':[61,72,139,145],'skeleton-pull-over':[56,70,144,153]};
+// Each flat lay uses its own origin and scale (model pixels per catalog unit).
+// Use one scale on both axes to keep lettering and logos in proportion.
+const cuts={
+ 1:[100,55,2.55],3:[100,55,2.43],4:[100,55,2.91],5:[100,61,2.55],
+ 7:[100,56,2.55],[ASL]:[100,56,2.6],[ATH]:[100,61,2.56],[ZIP]:[100,71,2.42],
+ 'stacked-logo-pull-over':[100,71,2.36],'graffiti-pull-over':[100,71,2.36],
+ 'skeleton-pull-over':[100,68,2.25]
+};
+// Sample broad areas of unprinted fabric instead of a single highlight or seam.
+function fabric(src,id){
+ if(src.cloth)return src.cloth;
+ const areas=id===RET||id===8?[[79,56,94,98],[74,112,89,157]]:
+ id===ATH?[[65,81,71,117],[129,81,135,117],[75,128,95,140]]:
+ id===4?[[69,60,84,92],[81,149,119,154]]:
+ id===5?[[66,69,79,125],[118,106,131,130]]:
+ id===ZIP?[[70,78,92,85],[75,107,125,135]]:
+ [[70,63,84,72],[77,126,123,140],[68,104,75,130]];
+ const rgb=[[],[],[]];
+ for(const [x,y,w,h] of areas)for(let a=x;a<w;a++)for(let b=y;b<h;b++){
+  const k=pos(a,b);for(let j=0;j<3;j++)rgb[j].push(src[k+j]);
+ }
+ return src.cloth=rgb.map(v=>v.sort((a,b)=>a-b)[v.length>>1]);
+}
+// Lower limits of printed artwork prevent studio-photo creases from being
+// projected onto blank fabric below the print.
+const inkEnd={1:136,3:129,4:157,5:142,7:99,[ASL]:90,[ZIP]:106,[ATH]:151,
+ 'stacked-logo-pull-over':110,'graffiti-pull-over':119,'skeleton-pull-over':104};
 const cache=new Map();
 function photo(src){
  if(!cache.has(src))cache.set(src,new Promise((yes,no)=>{const im=new Image();im.onload=()=>yes(im);im.onerror=()=>{cache.delete(src);no(Error(src))};im.src=src}));
@@ -109,6 +132,8 @@ async function renderLook(model,tee,outer,pants,open){
  const col=idx%3, center=(female?[263,251,246]:[266,255,251])[col];
  const hem=(female?[530,524,528,531,525,532]:[529,517,526,530,517,524])[idx];
  const [base,shirt,jacket,leg]=await Promise.all([photo('/studio/fit/'+model+(idx>=3?'long':'')+'.webp'),texture(tee.img),texture(top.img),texture(pants.img)]);
+ fabric(shirt,tee.id);fabric(jacket,key);fabric(leg,pants.id);
+ const athletic=key===ATH?jacket:null;
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=1024;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  ctx.drawImage(base,col*512,0,512,1024,256-center,0,512,1024);
@@ -128,7 +153,7 @@ async function renderLook(model,tee,outer,pants,open){
     const shoe=Math.abs(a-65);
     if(y>(female?935:932)+Math.max(0,shoe-13)*.56||a>123)continue;
   }
-  let src,k,light,blend=1,plain=0,fade=0;
+  let src,k,light,blend=1,fade=0;
   const edgeY=female&&idx===2 ? (a<47 ? 523 : 536-(a-47)*.09) : hem;
   const isPants=y>=edgeY && (y>548||a<100);
   if(isPants){
@@ -137,41 +162,46 @@ async function renderLook(model,tee,outer,pants,open){
     const u=clamp((a-55-t*9)/49,-1,1);
     const sx=84-u*9-t*6;
     k=pos(sx,44+t*122);
-    light=female?g/122:(.98+(g-133)/185)*(.99-.17*Math.exp(-(y-hem)/6));
+    light=female?g/130:(.94+(g-133)/185)*(.99-.17*Math.exp(-(y-hem)/6));
   }else{
-    const id=under?tee.id:key,box=regions[id];src=under?shirt:jacket;
-    const [x0,y0,x1,y1]=box;
-    const neck=female?224:211;
-    const t=clamp((y-neck)/(hem-neck-16),0,1);
-    let u=dx/(id===4?198:206);
-    if(idx===2&&!under)u=Math.sign(dx)*(a-36)/142;
-    const sleeve=a>102+(y<300?8:0);
-    let sx=x0+(x1-x0)*clamp(.5+u,.015,.985),sy=y0+(y1-y0)*t;
-    plain=pos(x0+3,y0+3);
-    // The product flat-lay has its own folds. Fade them out well above
-    // the ribbing, while retaining the photographed model's own creases.
-    fade=clamp(Math.max((y-hem+78)/57,(a-78)/25,(neck+17-y)/20),0,1);
-    if(id===4||id===3)fade=clamp(Math.max((y-hem+29)/23,(a-92)/14,(neck+12-y)/17),0,1);
+    const id=under?tee.id:key;src=under?shirt:jacket;
+    const [cx,cy,scale]=cuts[id], neck=(female?221:211)+(id===4?9:id===ASL?13:id===7?29:id===5?17:id===3?20:id===1?13:31);
+    const arm=102+(y<300?8:0), sleeve=a>arm;
+    // The open zip separates the two front panels at the tee boundary.
+    const shift=idx===2&&!under?Math.min(46,Math.max(0,(y-190)*.41)):0;
+    const sx=cx+Math.sign(dx)*Math.max(0,a-shift)/(scale*(shift? .72:1));
+    const sy=cy+(y-neck)/scale;
+    const edge=id==='skeleton-pull-over'?44:id==='stacked-logo-pull-over'||id==='graffiti-pull-over'?43:37;
+    const end=inkEnd[id];
+    fade=clamp(Math.max((Math.abs(sx-cx)-edge+4)/4,(sy-end+8)/8,(cy+4-sy)/4,(a-arm+9)/9,(y-hem+18)/15),0,1);
+    if(id===ATH)fade=clamp(Math.max((Math.abs(sx-cx)-24)/12,(sy-125)/25,(73-sy)/16,(a-arm+12)/12),0,1);
+    if(id===ASL)fade=Math.max(fade,clamp((103-sx)/4,0,1));
     fade=fade*fade*(3-2*fade);
-    if(sleeve || y<neck || y>hem-4){
-      sx=x0+3;sy=y0+3;
-      if(sleeve && (id===ZIP||id==='stacked-logo-pull-over'||id==='graffiti-pull-over')&&y>298&&y<474){
-        const f=(y-298)/176,left=dx<0;
-        const outside=clamp((a-(128+f*12))/32,0,1);
-        fade=0; const rel=id===ZIP? (45.5+f*17.5+outside*10.7):(52+f*10+outside*6);
-        sx=100+(left?-rel:rel);sy=id===ZIP?101+f*36:91+f*37;
+    k=pos(clamp(sx,1,198),clamp(sy,1,198));
+    if(sleeve){
+      fade=1;
+      if((id===ZIP||id==='stacked-logo-pull-over'||id==='graffiti-pull-over')&&y>310&&y<458){
+        const f=(y-310)/148;
+        const outside=clamp((a-(126+f*12))/32,0,1);
+        const rel=id===ZIP?45.5+f*17.5+outside*10.7:52+f*10+outside*6;
+        k=pos(100+Math.sign(dx)*rel,id===ZIP?101+f*36:91+f*37);
+        fade=1-clamp(Math.min(f*18,(1-f)*18,outside*3),0,1);
       }
     }
     if(idx===5&&a<3&&y<hem)continue;
-    k=pos(sx,sy);
-    light=under?g/93:g/(female?128:123);
+    light=under?g/91:g/129;
     if(y<174&&a<50)continue;
   }
   if(g>195&&!under)blend=(236-g)/41;
+  const base=src.cloth;
+  // Retain the print but suppress low contrast fold shadows from the flat lay.
+  const diff=Math.max(Math.abs(src[k]-base[0]),Math.abs(src[k+1]-base[1]),Math.abs(src[k+2]-base[2]));
+  const amount=isPants?.24:(1-fade)*(src===athletic?.84:.41+.59*clamp((diff-19)/35,0,1));
+  if(src===athletic){const wash=Math.exp(-(((y-271)/76)**2));light*=1+.23*wash*(.45+.55*fade);}
+  const shade=light<1?Math.pow(Math.max(.02,light),.72):1+(light-1)*.47;
   for(let j=0;j<3;j++){
-   const color=src[k+j]*(1-fade)+src[plain+j]*fade;
-   const shade=light<1?Math.pow(Math.max(.02,light),.78):1+(light-1)*.64;
-   const result=color*shade+Math.max(0,light-1)*14;
+   const color=base[j]+(src[k+j]-base[j])*amount;
+   const result=color*shade+Math.max(0,light-1)*9;
    d[i+j]=blend*result+(1-blend)*d[i+j]
   }
  }
@@ -189,7 +219,7 @@ function Studio(){
  const [zoom,setZoom]=state(0),[detail,setDetail]=state(null),[waiting,setWait]=state(true),[error,fail]=state(false),[retry,again]=state(0);
  const [,refresh]=state(0),surface=ref(),rack=ref(),panel=ref();
  effect(()=>{const sync=()=>refresh(i=>i+1),update=()=>setCart(readBag());window.addEventListener('ncl-change',sync);window.addEventListener('storage',update);return()=>{window.removeEventListener('ncl-change',sync);window.removeEventListener('storage',update)}},[]);
- const list=window.NCL_DATA.products.filter(p=>p.price&&(regions[p.id]||group(p.id)===2)).flatMap(p=>p.colors.map((c,i)=>({id:p.id,key:p.id+':'+i,title:p.name,price:p.price,models:p.models,sizes:p.sizes||NCL_DATA.sizes,...c})));
+ const list=window.NCL_DATA.products.filter(p=>p.price&&(cuts[p.id]||group(p.id)===2)).flatMap(p=>p.colors.map((c,i)=>({id:p.id,key:p.id+':'+i,title:p.name,price:p.price,models:p.models,sizes:p.sizes||NCL_DATA.sizes,...c})));
  list.sort((a,b)=>Number(b.id===ZIP&&b.name==='Pink')-Number(a.id===ZIP&&a.name==='Pink'));
  const slots=ids.map((k,i)=>!k&&i===1?null:list.find(v=>v.key===k)||list.find(v=>group(v.id)===i));
  const [tee,layer,bottom]=slots,zip=[ZIP,ATH].includes(layer?.id),items=slots.filter(Boolean);
