@@ -17,6 +17,13 @@ assignChart(['custom-1784768577614'],'220 GSM · Crew neck long sleeve',[
  [27.2,28,28.7,29.5,30.3,30.7],[20.1,20.9,21.7,22.4,23.2,24],[20.1,20.9,21.7,22.4,23.2,24],[21.7,22,22.4,22.8,23.2,23.6]]);
 assignChart([7],'370 GSM · Oversized sweatshirt',[
  [28,28.7,29.5,30.3,31.1],[22.8,23.6,24.4,25.2,26],[22.8,23.6,24.4,25.2,26],[23.6,24.4,25.2,26,26.8]]);
+assignChart([3],'280 GSM · Classic boxy tee',[
+ [25.6,26.4,27.2,28,28.7],[24,24.8,25.6,26.4,27.2],[22.4,23.2,24,24.8,25.6],[9.1,9.4,9.8,10.2,10.6]]);
+// World Tee is offered through XXL in the store.
+assignChart([1],'150 GSM · Lightweight classic tee',[
+ [26.4,27.6,28.3,29.1,29.9,31.1],[18.9,19.9,20.9,22.1,23.3,24.4],[7.5,7.9,8.3,8.7,9.1,9.4]],['Length','Chest width','Sleeve']);
+assignChart([4],'260 GSM · Faded raw hem tee',[
+ [27.6,28.3,29.1,29.9,31.5],[22.4,23.6,24.4,25.2,26.8],[21.7,22.4,23.2,24,24.4],[9.4,9.4,9.8,10.2,10.2]]);
 function Measurements({id,size}){
  const chart=sizeCharts[id];
  if(!chart)return null;
