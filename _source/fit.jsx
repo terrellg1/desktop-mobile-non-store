@@ -29,7 +29,8 @@ function straightLeg(ctx,plate,hem){
    const i=4*((y-hem)*512+x),a=Math.abs(x-256);
    if(a<72)continue;
    const skin=clamp((old[i]-old[i+2]-5)/18,0,1);
-   const cover=Math.max(skin,y<540&&a>105&&old[i+1]<210?1:0);
+   const cuff=clamp((a-97)/6,0,1)*clamp((544-y)/7,0,1)*clamp((220-old[i+1])/35,0,1);
+   const cover=Math.max(skin,cuff);
    for(let j=0;j<3;j++)pixels[i+j]+=cover*(old[i+j]-pixels[i+j]);
  }
  ctx.putImageData(region,0,hem)
@@ -51,6 +52,57 @@ async function printLeg(ctx,pants,female){
  ctx.drawImage(art,680*sx,395*sy,130*sx,350*sy,0,0,390,1050);
  ctx.restore();
 }
+// Reconstruct the edge between skin and cloth using local surface colours.
+// Only process the wrist and hand area so fabric prints are untouched.
+function softenHands(data,original,hem){
+ const out=data.data, pixels=out.slice(), skin=new Float32Array(512*630);
+ for(let y=hem-29;y<624;y++)for(let x=77;x<437;x++){
+  const k=y*512+x,i=k*4;
+  skin[k]=clamp((original[i]-original[i+2]-11)/33,0,1);
+ }
+ for(let y=hem-20;y<618;y++)for(let x=86;x<429;x++){
+  const a=Math.abs(x-256);
+  if(a<65||a>161)continue;
+  const k=y*512+x,i=k*4;
+  let s=0,f=0,sr=0,sg=0,sb=0,fr=0,fg=0,fb=0,edge=0;
+  for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+   const n=k+512*dy+dx,j=n*4,q=dx*dx+dy*dy;
+   if(q>16)continue;
+   const w=1/(1+q),v=skin[n];
+   if(q<=4)edge+=v;
+   if(v>.85&&original[j]>108){s+=w;sr+=w*original[j];sg+=w*original[j+1];sb+=w*original[j+2]}
+   if(v<.08&&original[j+1]>65&&pixels[j+1]>52){f+=w;fr+=w*pixels[j];fg+=w*pixels[j+1];fb+=w*pixels[j+2]}
+  }
+  if(!s||!f||edge>=12.9&&pixels[i]>95)continue;
+  const coverage=clamp((edge/13-.14)/.72,0,1);
+  const mix=clamp((132-Math.min(pixels[i+1],original[i+1]))/55,.24,1)*clamp(s*4,0,1);
+  const shadow=(y>hem&&a<101)?.93:1;
+  const u=mix*coverage*.98/s, v=mix*(1-coverage)*shadow/f;
+  out[i]=pixels[i]*(1-mix)+u*sr+v*fr;
+  out[i+1]=pixels[i+1]*(1-mix)+u*sg+v*fg;
+  out[i+2]=pixels[i+2]*(1-mix)+u*sb+v*fb;
+ }
+ // Recover the small occluded strips between the fingers from neighbouring
+ // illuminated fabric. Only fill pixels along a skin boundary.
+ const lit=out.slice();
+ for(let y=hem-4;y<616;y++)for(let x=100;x<413;x++){
+   const a=Math.abs(x-256), i=(y*512+x)*4;
+   if(a<65||a>110||lit[i+1]>122||lit[i]-lit[i+1]>39)continue;
+   let n=0,red=0,green=0,blue=0,near=false;
+   for(let v=-3;v<=3;v++)for(let u=-3;u<=3;u++){
+     const j=i+4*(512*v+u);
+     if(lit[j]>lit[j+2]+40 && lit[j]>lit[j+1]+24)near=true;
+     if(lit[j+1]<lit[i+1]+35)continue;
+     const weight=1/(1+v*v+u*u);
+     n+=weight;red+=lit[j]*weight;green+=lit[j+1]*weight;blue+=lit[j+2]*weight
+   }
+   if(near&&n>1.4&&green/n>136){
+    const amount=clamp((green/n-lit[i+1]-35)/115,0,.74);
+    out[i]+=amount*(red/n-lit[i]);out[i+1]+=amount*(green/n-lit[i+1]);out[i+2]+=amount*(blue/n-lit[i+2])
+   }
+ }
+}
+
 async function renderLook(model,tee,outer,pants,open){
  const female=model==='woman', top=outer||tee, key=top.id, zip=[ZIP,ATH].includes(key);
  const idx=zip?open?2:5:outer?key===7?4:1:key===ASL?3:0;
@@ -60,6 +112,7 @@ async function renderLook(model,tee,outer,pants,open){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=1024;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  ctx.drawImage(base,col*512,0,512,1024,256-center,0,512,1024);
+ const original=ctx.getImageData(0,0,512,624).data;
  if(!female)straightLeg(ctx,await photo("/studio/fit/straight.webp"),hem);
  const data=ctx.getImageData(0,0,512,1024),d=data.data;
  for(let y=156;y<961;y++)for(let x=68;x<445;x++){
@@ -75,8 +128,9 @@ async function renderLook(model,tee,outer,pants,open){
     const shoe=Math.abs(a-65);
     if(y>(female?935:932)+Math.max(0,shoe-13)*.56||a>123)continue;
   }
-  let src,k,light,blend=1;
-  const isPants=y>=hem && (y>548||a<100);
+  let src,k,light,blend=1,plain=0,fade=0;
+  const edgeY=female&&idx===2 ? (a<47 ? 523 : 536-(a-47)*.09) : hem;
+  const isPants=y>=edgeY && (y>548||a<100);
   if(isPants){
     src=leg;
     const t=clamp((y-hem)/412,0,1);
@@ -93,12 +147,18 @@ async function renderLook(model,tee,outer,pants,open){
     if(idx===2&&!under)u=Math.sign(dx)*(a-36)/142;
     const sleeve=a>102+(y<300?8:0);
     let sx=x0+(x1-x0)*clamp(.5+u,.015,.985),sy=y0+(y1-y0)*t;
-    if(sleeve || y<neck || y>hem-13){
+    plain=pos(x0+3,y0+3);
+    // The product flat-lay has its own folds. Fade them out well above
+    // the ribbing, while retaining the photographed model's own creases.
+    fade=clamp(Math.max((y-hem+78)/57,(a-78)/25,(neck+17-y)/20),0,1);
+    if(id===4||id===3)fade=clamp(Math.max((y-hem+29)/23,(a-92)/14,(neck+12-y)/17),0,1);
+    fade=fade*fade*(3-2*fade);
+    if(sleeve || y<neck || y>hem-4){
       sx=x0+3;sy=y0+3;
       if(sleeve && (id===ZIP||id==='stacked-logo-pull-over'||id==='graffiti-pull-over')&&y>298&&y<474){
         const f=(y-298)/176,left=dx<0;
         const outside=clamp((a-(128+f*12))/32,0,1);
-        const rel=id===ZIP? (45.5+f*17.5+outside*10.7):(52+f*10+outside*6);
+        fade=0; const rel=id===ZIP? (45.5+f*17.5+outside*10.7):(52+f*10+outside*6);
         sx=100+(left?-rel:rel);sy=id===ZIP?101+f*36:91+f*37;
       }
     }
@@ -109,13 +169,13 @@ async function renderLook(model,tee,outer,pants,open){
   }
   if(g>195&&!under)blend=(236-g)/41;
   for(let j=0;j<3;j++){
-   const color=src[k+j];
+   const color=src[k+j]*(1-fade)+src[plain+j]*fade;
    const shade=light<1?Math.pow(Math.max(.02,light),.78):1+(light-1)*.64;
    const result=color*shade+Math.max(0,light-1)*14;
    d[i+j]=blend*result+(1-blend)*d[i+j]
   }
  }
- ctx.putImageData(data,0,0);await printLeg(ctx,pants,female);return canvas;
+ softenHands(data,original,hem);ctx.putImageData(data,0,0);await printLeg(ctx,pants,female);return canvas;
 }
 // Interface
 const {useState:state,useEffect:effect,useRef:ref}=React;
