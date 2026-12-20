@@ -1,6 +1,37 @@
 // Bundle with esbuild 0.25.12 --bundle --minify --target=safari12,chrome70,firefox68 and react/react-dom 18.3.1. Update script filename in index.html after building.
 window.React=require('react');window.ReactDOM=require('react-dom/client');window.IMG=p=>p;
 
+// Supplier garment measurements in inches, ordered S–XXL or XS–XXL.
+const sizeCharts={};
+function assignChart(ids,title,values,labels=['Length','Chest width','Shoulder','Sleeve']){
+ const sizes=['XS','S','M','L','XL','XXL'].slice(6-values[0].length);
+ for(const id of ids) sizeCharts[id]={title,values,labels,sizes};
+}
+assignChart(['foreign-zip-up'],'440 GSM · Heavyweight full-zip',[
+ [25.6,26.4,27.2,28,28.7,29.5],[23.6,24.4,25.2,26,26.8,27.6],[25.2,26,26.8,27.6,29.1,29.9],[22,22.4,22.8,23.2,23.6,24]]);
+assignChart(['stacked-logo-pull-over','graffiti-pull-over'],'420 GSM · Snow wash boxy hoodie',[
+ [22.8,24,25.2,26.4,27.6,28.7],[24,24.8,25.6,26.4,27.6,28.7],[24,24.8,25.6,26.4,27.2,28],[21.7,22.4,23.2,24,24.8,25.6]]);
+assignChart([5,'skeleton-pull-over'],'380 GSM · Sun faded boxy hoodie',[
+ [25.2,26,26.8,27.6,28.3],[25.8,26.6,27.4,28.1,28.9],[25.5,26,26.5,27,27.5],[22.2,22.6,23,23.4,23.8]]);
+assignChart(['custom-1784768577614'],'220 GSM · Crew neck long sleeve',[
+ [27.2,28,28.7,29.5,30.3,30.7],[20.1,20.9,21.7,22.4,23.2,24],[20.1,20.9,21.7,22.4,23.2,24],[21.7,22,22.4,22.8,23.2,23.6]]);
+assignChart([7],'370 GSM · Oversized sweatshirt',[
+ [28,28.7,29.5,30.3,31.1],[22.8,23.6,24.4,25.2,26],[22.8,23.6,24.4,25.2,26],[23.6,24.4,25.2,26,26.8]]);
+function Measurements({id,size}){
+ const chart=sizeCharts[id];
+ if(!chart)return null;
+ const {title,values,labels,sizes}=chart;
+ const cell={padding:'7px 2px',borderBottom:'1px solid #dfdcd6',textAlign:'center'};
+ return <div style={{font:'12px/1.5 var(--font-display)',marginTop:12}}>
+ <strong>{title}</strong>
+ <table style={{margin:'8px 0',width:'100%',borderCollapse:'collapse',fontVariantNumeric:'tabular-nums',fontSize:'clamp(10px,3vw,12px)'}}>
+ <caption style={{textAlign:'left'}}>Garment measurements in inches</caption>
+ <thead><tr>{['Size',...labels].map(v=><th scope="col" key={v} style={cell}>{v}</th>)}</tr></thead>
+ <tbody>{sizes.map((v,i)=><tr key={v} style={v===size?{background:'#24211e',color:'white'}:{}}><th scope="row" style={cell}>{v}</th>{values.map((row,j)=><td key={j} style={cell}>{row[i].toFixed(1)}</td>)}</tr>)}</tbody></table>
+ Measured flat. Allow up to 1 inch of variation.
+ </div>
+}
+
 ;(()=>{
 // Local reconstruction of the Nonchalant Design System component bundle.
 // Provides window.NonchalantDesignSystem_440cc0 for the web UI kit.
@@ -317,6 +348,10 @@ window.NCL_DATA.products.forEach((p) => {
       list.sort(function (a, b) { return (pos[a.id] ?? 999) - (pos[b.id] ?? 999); });
     }
     list = list.map(normalize);
+    for(const p of list){
+      const chart=sizeCharts[p.id];
+      if(chart) p.sizes=chart.sizes.filter(v=>!Array.isArray(p.sizes)||p.sizes.includes(v));
+    }
     list.forEach(p=>{p.isNew=!!p.fromDrop && p.cat==='Hoodies'; if(p.isNew)p.badge='New';else if(/^(new|best seller)$/i.test(p.badge||''))p.badge='';});
     list.forEach(function (p) { if (!p.models && /asl|long\s*sleeve|longsleeve/i.test(p.name || '')) p.models = ['img/model-asl-1.jpg','img/model-asl-2.jpg','img/model-asl-3.jpg','img/model-asl-4.jpg']; });
     return includeHidden ? list : list.filter(function (p) { return !p.hidden; });
@@ -1374,6 +1409,7 @@ function Collection({ title, onNav }) {
     if (title === 'Sale') return /sale/i.test(p.badge || '');
     return true;
   });
+  if(selSizes.length) shown=shown.filter(p=>selSizes.some(v=>(p.sizes||sizes).includes(v)));
   if (selCats.length) shown = shown.filter((p) => selCats.includes(p.cat));
   if (sort === 'price-low') shown = shown.slice().sort((a, b) => priceNum(a) - priceNum(b));
   else if (sort === 'price-high') shown = shown.slice().sort((a, b) => priceNum(b) - priceNum(a));
@@ -1455,7 +1491,7 @@ function Product({ product, onAdd, onNav }) {
   const galleryRef = React.useRef(null);
   const lockRef = React.useRef(0);
   const toastT = React.useRef(null);
-  React.useEffect(() => { setSize(null); setColor(0); setFace('front'); setToast(''); }, [p.id]);
+  React.useEffect(() => { setSize(null); setGuide(false); setColor(0); setFace('front'); setToast(''); }, [p.id]);
   const c = p.colors[color] || p.colors[0];
   const faces = [{ k: 'front', img: c.img }];
   if (c.back) faces.push({ k: 'back', img: c.back });
@@ -1579,20 +1615,12 @@ function Product({ product, onAdd, onNav }) {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
                 <span style={{ font: 'var(--text-eyebrow)', fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--n-600)' }}>Size</span>
-                {!p.fit && <button onClick={() => setGuide(!guide)} style={{ background: 'none', border: 'none', cursor: 'pointer', font: 'var(--text-caption)', color: 'var(--n-600)', textDecoration: 'underline' }}>Size guide</button>}
+                {sizeCharts[p.id] && <button aria-expanded={guide} onClick={() => setGuide(!guide)} style={{ background: 'none', border: 'none', cursor: 'pointer', font: 'var(--text-caption)', color: 'var(--n-600)', textDecoration: 'underline' }}>Size guide</button>}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {avail.map((s, i) => <SizeSwatch key={s} label={s} selected={size === s} onClick={() => setSize(s)} />)}
               </div>
-              {guide && !p.fit && (
-                <div style={{ marginTop: 14, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', padding: 14 }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '64px repeat(6, 1fr)', gap: 6, font: 'var(--text-caption)', color: 'var(--n-700)', textAlign: 'center' }}>
-                    <span style={{ fontWeight: 600, textAlign: 'left' }}>Size</span>{['XS','S','M','L','XL','XXL'].map((s) => <span key={s} style={{ fontWeight: 600 }}>{s}</span>)}
-                    <span style={{ textAlign: 'left' }}>Chest</span>{['19"','20"','21.5"','23"','24.5"','26"'].map((cw, i2) => <span key={i2}>{cw}</span>)}
-                  </div>
-                  <p style={{ font: 'var(--text-caption)', color: 'var(--n-500)', margin: '10px 0 0' }}>Boxy, unisex cut — size down for a fitted look.</p>
-                </div>
-              )}
+              {guide && <Measurements id={p.id} size={size}/>}
             </div>
           )}
           <Button variant="primary" size="lg" fullWidth disabled={!canPurchase || !size} onClick={() => canPurchase && size && onAdd(p, { color: c.name, size: size, img: c.img, fill: c.tile })}>
@@ -1600,9 +1628,9 @@ function Product({ product, onAdd, onNav }) {
           </Button>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <Accordion title="Details & fit" defaultOpen>
-              {p.fit || <>Heavyweight 240gsm combed cotton, cut boxy and unisex — relaxed through the body and shoulders with a slight drop shoulder. True to size for an easy, oversized drape; size down for a closer, cropped fit. No pre-distressing, no factory “destroying,” no rips we charge you extra for — at these prices you get the whole garment, every thread you paid for. Want it lived-in? That part’s yours to earn (we’ll leave the distressing to you). Shot on people, not retouched into fiction — what you see is what lands on you.</>}
+              {sizeCharts[p.id] && <div>{sizeCharts[p.id].title}</div>}{p.fit || (!sizeCharts[p.id] && "Choose your preferred size above.")}
             </Accordion>
-            {!p.fit && <Accordion title="Fabric & care">100% combed cotton, 240gsm. Machine wash cold, hang or lay flat to dry.</Accordion>}
+
             <Accordion title="Shipping & returns">Free shipping over $75. Free 30-day returns.</Accordion>
           </div>
         </div>

@@ -225,7 +225,8 @@ function Studio(){
  <div className={'stage zoom'+zoom}>
  <canvas ref={surface} width="512" height="1024" aria-label={'Outfit preview, '+items.map(v=>v.title+' in '+v.name).join(', ')} style={{opacity:error?0:waiting?.5:1}}/>
  <div className="models">{['woman','man'].map((m,i)=><button key={m} aria-label={i?'Male model':'Female model'} aria-pressed={model===m} onClick={()=>setModel(m)}><span style={{backgroundImage:'url(/studio/fit/'+m+'.webp)'}}/></button>)}</div>
- <button className="zoom" onClick={()=>setZoom((zoom+1)%3)}>{['Zoom in','View pants','Full look'][zoom]}</button>
+ <span aria-live="polite" style={{position:'absolute',left:'5%',bottom:'5%',font:'500 11px var(--font-display)',background:'#ffffffed',padding:'5px 6px',borderRadius:4}}>Model {model==='man'?'5′10″':'5′5″'}</span>
+ <button className="zoom"  onClick={()=>setZoom((zoom+1)%3)}>{['Zoom in','View pants','Full look'][zoom]}</button>
  {zip&&<button className="zip" onClick={()=>unzip(!open)}>{open?'Zip up':'Unzip'}</button>}
  {error?<button className="load" onClick={()=>again(retry+1)}>Preview unavailable · Retry</button>:waiting&&<span className="load">Dressing model…</span>}
  </div>
@@ -249,7 +250,9 @@ function Studio(){
  <label><input type="checkbox" checked={!omit[p.key]} onChange={()=>exclude({...omit,[p.key]:!omit[p.key]})}/>{p.title}</label>
  <p>{p.name} · {p.price}{p===tee&&layer&&!(open&&zip)?' · Under layer':''}</p>
  {!omit[p.key]&&<select aria-label={p.title+' size'} value={sizes[p.key]||''} onChange={e=>size({...sizes,[p.key]:e.target.value})}><option value="">Select size</option>{p.sizes.map(v=><option key={v}>{v}</option>)}</select>}
- </div></div>)}
+ </div>
+ {!omit[p.key]&&sizeCharts[p.id]&&<details style={{gridColumn:'1 / -1',marginTop:-6}}><summary style={{fontSize:13,cursor:'pointer',padding:'5px 0'}}>Size guide</summary><Measurements id={p.id} size={sizes[p.key]}/></details>}
+ </div>)}
  <button className="primary" disabled={!chosen.length||chosen.some(p=>!sizes[p.key])} onClick={add}>Add {chosen.length} to bag <span>${total}</span></button></>}</dialog>
  </div>
  <CartDrawer open={bag} items={cart} onClose={()=>showBag(false)} onQty={(key,d)=>save(cart.map(x=>x.key===key?{...x,qty:Math.max(1,x.qty+d)}:x))} onRemove={key=>save(cart.filter(x=>x.key!==key))} onNav={()=>showBag(false)}/>
